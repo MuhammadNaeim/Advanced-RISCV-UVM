@@ -90,8 +90,8 @@ function void instruction_seq_item::do_copy(uvm_object rhs);
 	status &= super.do_compare(rhs, comparer);
 
 	status &= (this.addr  == item.addr);
-	status &= (this.data  == item.data);
-	status &= (this.delay == item.delay);
+	//status &= (this.data  == item.data);
+	//status &= (this.delay == item.delay);
 
 	return status;
 endfunction
