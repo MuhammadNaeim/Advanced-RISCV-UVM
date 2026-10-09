@@ -1,0 +1,2 @@
+* @MuhammadNaeim
+/.github/CODEOWNERS @MuhammadNaeim
