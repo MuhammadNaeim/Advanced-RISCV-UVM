@@ -2,11 +2,15 @@ class environment extends uvm_env;
 	`uvm_component_utils(environment)
 
 	// components
+
+	// coverage_collector cov;
+	predictor          pdt;
+	// scoreboard		   scb;
+
 	instruction_agent instr_agt;
 	data_agent        data_agt;
 	reset_agent       rst_agt;
 	debug_agent       dbg_agt;
-	predictor         pdt;
 
 	// virtual sequencer
 	virtual_sequencer vsqr;
@@ -18,29 +22,31 @@ class environment extends uvm_env;
 	virtual function void build_phase(uvm_phase phase);
 		super.build_phase(phase);
 
+		// cov = coverage_collector::type_id::create("cov", this);
+		pdt = predictor::type_id::create("pdt", this);
+		// scb = scoreboard::type_id::create("scb", this);
+
 		instr_agt = instruction_agent::type_id::create("instr_agt", this);
 		data_agt  = data_agent::type_id::create("data_agt", this);
 		rst_agt   = reset_agent::type_id::create("rst_agt", this);
 		dbg_agt   = debug_agent::type_id::create("dbg_agt", this);
-		pdt       = predictor::type_id::create("pdt", this);
 
 		vsqr = virtual_sequencer::type_id::create("vsqr", this);
 	endfunction : build_phase
 
 	virtual function void connect_phase(uvm_phase phase);
 		super.connect_phase(phase);
-
-		// mon to scb
-		// instr_agt.out_mon_ap.connect(scb.data_act_exp);
-		// mon to pdt
-		// instr_agt.in_mon_ap.connect(pdt.data_imp);
-		// pdt to scb
-		// pdt.ap.connect(scb.data_exp_exp);
-		// mon to cov
-		// instr_agt.in_mon_ap.connect(cov.in_exp);
-		// instr_agt.out_mon_ap.connect(cov.out_exp);
+		// cov
+		// instr_agt.mon_ap.connect(cov.instr_exp);
+		// data_agt.mon_ap.connect(cov.data_exp);
+		
 		// pdt
 		instr_agt.mon_ap.connect(pdt.instr_imp);
+		
+		// scb
+		// instr_agt.out_mon_ap.connect(scb.data_act_exp);
+		// pdt.ap.connect(scb.data_exp_exp);
+
 		// rst
 		rst_agt.rst_ap.connect(pdt.rst_imp);
 		// rst_agt.rst_ap.connect(scb.rst_imp);

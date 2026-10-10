@@ -8,10 +8,6 @@ class instruction_seq_item extends uvm_sequence_item;
 	rand instr_t data;
 	rand int 	 delay;
 
-	// logic [31:0] mem [2:0] = '{32'h00500293, 32'h00502223, 32'h00402303};
-	// constraint data_c { data inside {mem}; }
-
-
 	// Gen Knobs
 	rand instr_group_e group;
 	rand instr_e op;

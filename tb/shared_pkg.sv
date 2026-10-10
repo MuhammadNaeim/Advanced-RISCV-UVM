@@ -127,7 +127,7 @@ package shared_pkg;
         endcase
     endfunction
 
-    function instr_e decode_instr(input logic [31:0] instr);
+    function automatic instr_e decode_instr(input logic [31:0] instr);
         logic [6:0] opcode;
         logic [2:0] funct3;
         logic [6:0] funct7;
@@ -241,6 +241,41 @@ package shared_pkg;
         endcase
     endfunction
 
+  // Instruction group classifier
+  function automatic instr_group_e classify_group(instr_e op);
+    case (op)
+      ADD, SUB, SLT, SLTU, XOR, OR, AND:
+        return ALU_R;
+
+      ADDI, SLTI, SLTIU, XORI, ORI, ANDI:
+        return ALU_I;
+
+      SLLI, SRLI, SRAI, SLL, SRL, SRA:
+        return SHIFT;
+
+      LB, LH, LW, LBU, LHU:
+        return LOAD;
+
+      SB, SH, SW:
+        return STORE;
+
+      BEQ, BNE, BLT, BGE, BLTU, BGEU:
+        return BRANCH;
+
+      JAL, JALR:
+        return JUMP;
+
+      MUL, MULH, MULHSU, MULHU, DIV, DIVU, REM, REMU:
+        return MULDIV;
+
+      LUI, AUIPC:
+        return UPPER;
+
+      default:
+        return ALU_R;
+    endcase
+  endfunction
+  
     // apply be mask or data
     function automatic logic [31:0] apply_be_mask(logic [31:0] old_val, new_val, logic [3:0] be);
         logic [31:0] res = old_val;

@@ -57,7 +57,7 @@ class scoreboard extends uvm_scoreboard;
         super.run_phase(phase);
 
         forever begin
-            mon_item data_act_item, data_exp_item;
+            data_seq_item data_act_item, data_exp_item;
             fork
                 fork
                     begin
@@ -76,7 +76,7 @@ class scoreboard extends uvm_scoreboard;
                         end
                     end
                     // begin
-                        
+
                     // end
                 join
                 begin

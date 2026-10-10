@@ -25,17 +25,17 @@ class predictor extends uvm_component;
         super.new(name, parent);
     endfunction
 
-    virtual function void build_phase(uvm_phase phase);
+    virtual function automatic void build_phase(uvm_phase phase);
         super.build_phase(phase);
         instr_imp = new("instr_imp", this);
-        rst_imp   = new("rst_imp", this);
         data_ap   = new("data_ap", this);
+        rst_imp   = new("rst_imp", this);
 
         shadow_data_mem = new();
     endfunction
 
     // Instruction handler
-    virtual function void write_instr(instruction_seq_item item);
+    virtual function automatic void write_instr(instruction_seq_item item);
         instr_t data;
         instr_e op;
         data_seq_item data_txn;
@@ -49,11 +49,11 @@ class predictor extends uvm_component;
         data.raw = item.data;
         op = decode_instr(data.raw);
 
-        if (op inside {LB, LH, LW, LBU, LHU, SB, SH, SW}) begin
+        if (classify_group(op) inside {LOAD, STORE}) begin
             data_txn = data_seq_item::type_id::create("data_txn");
 
             // 1. Decode Immediate and Read Register Contents
-            if (op inside {LB, LH, LW, LBU, LHU}) begin
+            if (classify_group(op) == LOAD) begin
                 sign_extended_imm = {{20{data.i_type.imm_11_0[11]}}, data.i_type.imm_11_0};
                 rs1_value         = shadow_reg_file[data.i_type.rs1];
                 rs2_value         = 32'b0;
@@ -65,7 +65,7 @@ class predictor extends uvm_component;
 
             // 2. Compute Target Address and Memory Bus Attributes
             target_address = rs1_value + sign_extended_imm;
-            
+
             data_txn.addr  = target_address;
             data_txn.we    = (op inside {SB, SH, SW});
             data_txn.be    = get_byte_enable(op, target_address[1:0]);
