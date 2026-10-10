@@ -34,36 +34,11 @@ class predictor extends uvm_component;
         shadow_data_mem = new();
     endfunction
 
-    // Helper: Compute Byte Enable mask based on operation and address offset
-    function automatic logic [3:0] get_byte_enable(instr_e op, logic [1:0] offset);
-        case (op)
-            LB, LBU, SB: return (4'b0001 << offset);
-            LH, LHU, SH: return (4'b0011 << offset);
-            LW, SW:      return 4'b1111;
-            default:     return 4'b0000;
-        endcase
-    endfunction
-
-    // Reset handler
-    virtual function void write_rst(reset_item rst_item);
-        if (rst_item.reset_state == 1'b0) begin
-            in_reset = 1'b1;
-            shadow_data_mem.flush_memory();
-            foreach (shadow_reg_file[i]) shadow_reg_file[i] = '0;
-            shadow_reg_file[1] = 32'hA5A5_A5A5; // seed non-zero data source for store/load validation
-            target_address = '0;
-            predicted_load_data = '0;
-            `uvm_info("PRED_RST", "Predictor state cleared due to async reset", UVM_NONE)
-        end else begin
-            in_reset = 1'b0;
-        end
-    endfunction
-
     // Instruction handler
     virtual function void write_instr(instruction_seq_item item);
         instr_t data;
         instr_e op;
-        data_seq_item txn;
+        data_seq_item data_txn;
 
         bit [31:0] sign_extended_imm;
         bit [31:0] rs1_value;
@@ -75,7 +50,7 @@ class predictor extends uvm_component;
         op = decode_instr(data.raw);
 
         if (op inside {LB, LH, LW, LBU, LHU, SB, SH, SW}) begin
-            txn = data_seq_item::type_id::create("txn");
+            data_txn = data_seq_item::type_id::create("data_txn");
 
             // 1. Decode Immediate and Read Register Contents
             if (op inside {LB, LH, LW, LBU, LHU}) begin
@@ -91,25 +66,40 @@ class predictor extends uvm_component;
             // 2. Compute Target Address and Memory Bus Attributes
             target_address = rs1_value + sign_extended_imm;
             
-            txn.addr  = target_address;
-            txn.we    = (op inside {SB, SH, SW});
-            txn.be    = get_byte_enable(op, target_address[1:0]);
-            txn.wdata = rs2_value;
+            data_txn.addr  = target_address;
+            data_txn.we    = (op inside {SB, SH, SW});
+            data_txn.be    = get_byte_enable(op, target_address[1:0]);
+            data_txn.wdata = rs2_value;
 
             // 3. Execute LSU in Shadow Memory
             predicted_load_data = shadow_data_mem.execute_lsu(op, target_address, rs2_value);
 
             // 4. Update Register File on Loads (for dependent instructions)
             if (op inside {LB, LH, LW, LBU, LHU}) begin
-                txn.rdata = predicted_load_data;
+                data_txn.rdata = predicted_load_data;
                 if (data.i_type.rd != 5'b0) begin
                     shadow_reg_file[data.i_type.rd] = predicted_load_data;
                 end
             end
 
             // 5. Broadcast predicted transaction (for both Loads & Stores)
-            data_ap.write(txn);
-            `uvm_info("PRED", $sformatf("Predicted LSU Txn: %s", txn.convert2string()), UVM_NONE)
+            data_ap.write(data_txn);
+            `uvm_info("PRED", $sformatf("Predicted LSU Txn: %s", data_txn.convert2string()), UVM_NONE)
+        end
+    endfunction
+
+    // Reset handler
+    virtual function void write_rst(reset_item rst_item);
+        if (rst_item.reset_state == 1'b0) begin
+            in_reset = 1'b1;
+            shadow_data_mem.flush_memory();
+            foreach (shadow_reg_file[i]) shadow_reg_file[i] = '0;
+            shadow_reg_file[1] = 32'hA5A5_A5A5; // seed non-zero data source for store/load validation
+            target_address = '0;
+            predicted_load_data = '0;
+            `uvm_info("PRED_RST", "Predictor state cleared due to async reset", UVM_NONE)
+        end else begin
+            in_reset = 1'b0;
         end
     endfunction
 

@@ -31,13 +31,13 @@ class environment extends uvm_env;
 		super.connect_phase(phase);
 
 		// mon to scb
-		// instr_agt.out_mon_ap.connect(scb.act_exp);
+		// instr_agt.out_mon_ap.connect(scb.data_act_exp);
 		// mon to pdt
 		// instr_agt.in_mon_ap.connect(pdt.data_imp);
 		// pdt to scb
-		// pdt.ap.connect(scb.exp_exp);
+		// pdt.ap.connect(scb.data_exp_exp);
 		// mon to cov
-		// instr_agt.in_mon_ap.connect( cov.in_exp);
+		// instr_agt.in_mon_ap.connect(cov.in_exp);
 		// instr_agt.out_mon_ap.connect(cov.out_exp);
 		// pdt
 		instr_agt.mon_ap.connect(pdt.instr_imp);

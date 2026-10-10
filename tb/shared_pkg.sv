@@ -241,6 +241,7 @@ package shared_pkg;
         endcase
     endfunction
 
+    // apply be mask or data
     function automatic logic [31:0] apply_be_mask(logic [31:0] old_val, new_val, logic [3:0] be);
         logic [31:0] res = old_val;
         if (be[0]) res[ 7: 0] = new_val[ 7: 0];
@@ -249,4 +250,15 @@ package shared_pkg;
         if (be[3]) res[31:24] = new_val[31:24];
         return res;
     endfunction
+
+    // Compute Byte Enable mask based on operation and address offset
+    function automatic logic [3:0] get_byte_enable(instr_e op, logic [1:0] offset);
+        case (op)
+            LB, LBU, SB: return (4'b0001 << offset);
+            LH, LHU, SH: return (4'b0011 << offset);
+            LW, SW:      return  4'b1111;
+            default:     return  4'b0000;
+        endcase
+    endfunction
+
 endpackage : shared_pkg
