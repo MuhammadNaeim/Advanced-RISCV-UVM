@@ -74,8 +74,8 @@ module top;
 	);
 
 	// assertions binding
-	bind u_core instruction_sva asrt(instr_if.ASSERT, rst_if.rst_n);
-	bind u_core data_sva asrt(data_if.ASSERT, rst_if.rst_n);
+	bind u_core instruction_sva instr_asrt(instr_if.ASSERT, rst_if.rst_n);
+	bind u_core data_sva data_asrt(data_if.ASSERT, rst_if.rst_n);
 
 	// Dump waveforms
 	// initial begin
