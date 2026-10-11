@@ -2,7 +2,6 @@ class environment extends uvm_env;
 	`uvm_component_utils(environment)
 
 	// components
-
 	coverage_collector cov;
 	predictor          pdt;
 	// scoreboard		   scb;
@@ -48,9 +47,9 @@ class environment extends uvm_env;
 		// pdt.ap.connect(scb.data_exp_exp);
 
 		// rst
+		rst_agt.rst_ap.connect(cov.rst_imp);
 		rst_agt.rst_ap.connect(pdt.rst_imp);
 		// rst_agt.rst_ap.connect(scb.rst_imp);
-		// rst_agt.rst_ap.connect(cov.rst_imp);
 
 		// connect virtual sequencer to agent sequencers
 		vsqr.instr_sqr = instr_agt.sqr;

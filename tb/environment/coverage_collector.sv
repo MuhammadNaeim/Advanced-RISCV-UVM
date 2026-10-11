@@ -1,4 +1,5 @@
 import instruction_coverage_pkg::*;
+import data_coverage_pkg::*;
 
 class coverage_collector extends uvm_component;
     `uvm_component_utils(coverage_collector)
@@ -16,13 +17,15 @@ class coverage_collector extends uvm_component;
     uvm_event rst_event;
 
     // coverage group instance
-    instruction_cg instr_cg;
+    instruction_covgp instr_cg;
+    data_covgp         data_cg;
 
     bit in_reset = 0;
 
     function new(string name = "coverage_collector", uvm_component parent=null);
         super.new(name, parent);
         instr_cg = new();
+        data_cg  = new();
     endfunction : new
 
     virtual function void build_phase(uvm_phase phase);
@@ -52,6 +55,7 @@ class coverage_collector extends uvm_component;
             fork
                 fork
                     instr_sample();
+                     data_sample();
                 join
                 begin
                     rst_event.wait_trigger();
@@ -114,6 +118,25 @@ class coverage_collector extends uvm_component;
           );
         end
     endtask : instr_sample
+
+    protected task data_sample();
+        data_seq_item item;
+
+        forever begin
+            data_fifo.get(item);
+
+            if (in_reset)
+            continue;
+
+            data_cg.sample(
+                item.addr,
+                item.we,
+                item.be,
+                item.wdata,
+                item.rdata
+            );
+        end
+    endtask : data_sample
 
     virtual function void write(reset_item rst_item);
         instr_fifo.flush();

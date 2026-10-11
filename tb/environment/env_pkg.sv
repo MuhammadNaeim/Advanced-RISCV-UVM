@@ -1,4 +1,5 @@
 `include "instruction_coverage_pkg.sv"
+`include "data_coverage_pkg.sv"
 
 package env_pkg;
 	import uvm_pkg::*;

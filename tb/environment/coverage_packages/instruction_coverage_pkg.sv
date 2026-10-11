@@ -4,7 +4,7 @@ package instruction_coverage_pkg;
   // ============================================================
   // Instruction coverage
   // ============================================================
-  covergroup instruction_cg with function sample(
+  covergroup instruction_covgp with function sample(
     input logic [31:0]       instr,
     input instr_e            op,
     input instr_group_e      group_op,
@@ -165,9 +165,9 @@ package instruction_coverage_pkg;
     }
 
     cp_rs2 : coverpoint instr[24:20] iff (rs2_used) {
-      bins x0 = {0};
-      bins x1 = {1};
-      bins x2 = {2};
+      bins x0  = {0};
+      bins x1  = {1};
+      bins x2  = {2};
       bins x31 = {31};
       bins other_registers[] = {[3:30]};
     }
@@ -186,7 +186,7 @@ package instruction_coverage_pkg;
       bins shamt_31   = {31};
     }
 
-  endgroup : instruction_cg
+  endgroup : instruction_covgp
 
 
   // ============================================================
