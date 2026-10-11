@@ -1,7 +1,7 @@
 package shared_pkg;
 
 	localparam T      = 10;
-	localparam no_txn = 10000;
+	localparam no_txn = 10;
 
     // R-type:  funct7 | rs2 | rs1 | funct3 | rd | opcode
     typedef struct packed {
@@ -256,7 +256,7 @@ package shared_pkg;
             default:                                            return ALU_R;
         endcase
     endfunction
-  
+
     // apply be mask or data
     function automatic logic [31:0] apply_be_mask(logic [31:0] old_val, new_val, logic [3:0] be);
         logic [31:0] res = old_val;

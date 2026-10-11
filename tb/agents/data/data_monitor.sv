@@ -31,7 +31,7 @@ class data_monitor extends monitor_base#(data_seq_item);
             mbx.put(item);
             // broadcast to sqr
             req_ap.write(item);
-            `uvm_info("DATA_MON", $sformatf("Observed DATA %s", item.convert2string()), UVM_NONE)
+            `uvm_info("DATA_MON", $sformatf("Observed DATA %s", item.convert2string()), UVM_HIGH)
         end
 
         // 2. Match with Completed Response Phase

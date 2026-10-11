@@ -14,7 +14,7 @@ package env_pkg;
 
 	`include "coverage_collector.sv"
 	`include "predictor.sv"
-	// `include "scoreboard.sv"
+	`include "scoreboard.sv"
 
 	`include "virtual_sequencer.sv"
 

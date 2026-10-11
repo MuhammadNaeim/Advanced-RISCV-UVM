@@ -23,16 +23,18 @@ class virtual_seq_random extends virtual_seq_base;
             begin
                 forever begin
                     fork
-                        begin
-                            instr_seq_rand = instruction_seq_random::type_id::create("instr_seq_rand");
-                            instr_seq_rand.num_txns = txns_remaining;
-                            instr_seq_rand.start(p_sequencer.instr_sqr);
-                        end
-                        begin
-                            data_seq_rand = data_seq_random::type_id::create("data_seq_rand");
-                            data_seq_rand.num_txns = txns_remaining;
-                            data_seq_rand.start(p_sequencer.data_sqr);
-                        end
+                        fork
+                            begin
+                                instr_seq_rand = instruction_seq_random::type_id::create("instr_seq_rand");
+                                instr_seq_rand.num_txns = txns_remaining;
+                                instr_seq_rand.start(p_sequencer.instr_sqr);
+                            end
+                            begin
+                                data_seq_rand = data_seq_random::type_id::create("data_seq_rand");
+                                data_seq_rand.num_txns = txns_remaining;
+                                data_seq_rand.start(p_sequencer.data_sqr);
+                            end
+                        join
                         begin
                             cfg.wait_rst_start();
                         end

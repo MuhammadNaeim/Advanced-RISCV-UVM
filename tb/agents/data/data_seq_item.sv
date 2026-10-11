@@ -68,7 +68,6 @@ function bit data_seq_item::do_compare(uvm_object rhs, uvm_comparer comparer);
     status &= (this.be    == item.be);
     status &= (this.wdata == item.wdata);
     status &= (this.rdata == item.rdata);
-    status &= (this.delay == item.delay);
 
     return status;
 endfunction

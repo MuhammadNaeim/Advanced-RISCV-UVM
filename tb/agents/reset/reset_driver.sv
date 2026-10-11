@@ -18,7 +18,7 @@ class reset_driver extends uvm_driver#(reset_item);
 			seq_item_port.get_next_item(item);
 
 			// drive from txn-level to pin-level
-			`uvm_info("RESET", $sformatf("Reset Driving %0s: %0s", item.get_full_name(), item.convert2string()), UVM_NONE)
+			`uvm_info("RESET", $sformatf("Reset Driving %0s: %0s", item.get_full_name(), item.convert2string()), UVM_HIGH)
 
 			repeat(item.delay_cycles) @(posedge vif.clk);
 			#(item.assert_offset);

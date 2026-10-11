@@ -1,14 +1,13 @@
-
 class scoreboard extends uvm_scoreboard;
     `uvm_component_utils(scoreboard)
 
     // data exports
-    uvm_analysis_export #(mon_item) data_act_exp;
-    uvm_analysis_export #(mon_item) data_exp_exp;
+    uvm_analysis_export #(data_seq_item) data_act_exp;
+    uvm_analysis_export #(data_seq_item) data_exp_exp;
 
     // data fifos
-    uvm_tlm_analysis_fifo #(mon_item) data_act_fifo;
-    uvm_tlm_analysis_fifo #(mon_item) data_exp_fifo;
+    uvm_tlm_analysis_fifo #(data_seq_item) data_act_fifo;
+    uvm_tlm_analysis_fifo #(data_seq_item) data_exp_fifo;
 
     // reset imp
     uvm_analysis_imp_rst #(reset_item, scoreboard) rst_imp;
@@ -72,7 +71,7 @@ class scoreboard extends uvm_scoreboard;
                         end
                         else begin
                             error++;
-                            `uvm_error("DATA_SCB_FAIL", $sformatf("Mismatch on %0s: \nExpected C: %0d \nActual C: %0d", data_act_item.get_full_name(), data_exp_item.convert2string(), data_act_item.convert2string()))
+                            `uvm_error("DATA_SCB_FAIL", $sformatf("Mismatch on %0s: \nExpected C: %s \nActual C: %s", data_act_item.get_full_name(), data_exp_item.convert2string(), data_act_item.convert2string()))
                         end
                     end
                     // begin

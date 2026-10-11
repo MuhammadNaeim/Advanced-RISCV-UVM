@@ -4,7 +4,7 @@ class environment extends uvm_env;
 	// components
 	coverage_collector cov;
 	predictor          pdt;
-	// scoreboard		   scb;
+	scoreboard		   scb;
 
 	instruction_agent instr_agt;
 	data_agent        data_agt;
@@ -23,7 +23,7 @@ class environment extends uvm_env;
 
 		cov = coverage_collector::type_id::create("cov", this);
 		pdt = predictor::type_id::create("pdt", this);
-		// scb = scoreboard::type_id::create("scb", this);
+		scb = scoreboard::type_id::create("scb", this);
 
 		instr_agt = instruction_agent::type_id::create("instr_agt", this);
 		data_agt  = data_agent::type_id::create("data_agt", this);
@@ -43,13 +43,13 @@ class environment extends uvm_env;
 		instr_agt.mon_ap.connect(pdt.instr_imp);
 		
 		// scb
-		// instr_agt.out_mon_ap.connect(scb.data_act_exp);
-		// pdt.ap.connect(scb.data_exp_exp);
+		data_agt.mon_ap.connect(scb.data_act_exp);
+		pdt.data_ap.connect(scb.data_exp_exp);
 
 		// rst
 		rst_agt.rst_ap.connect(cov.rst_imp);
 		rst_agt.rst_ap.connect(pdt.rst_imp);
-		// rst_agt.rst_ap.connect(scb.rst_imp);
+		rst_agt.rst_ap.connect(scb.rst_imp);
 
 		// connect virtual sequencer to agent sequencers
 		vsqr.instr_sqr = instr_agt.sqr;
