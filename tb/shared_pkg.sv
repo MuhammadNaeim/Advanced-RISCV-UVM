@@ -241,40 +241,21 @@ package shared_pkg;
         endcase
     endfunction
 
-  // Instruction group classifier
-  function automatic instr_group_e classify_group(instr_e op);
-    case (op)
-      ADD, SUB, SLT, SLTU, XOR, OR, AND:
-        return ALU_R;
-
-      ADDI, SLTI, SLTIU, XORI, ORI, ANDI:
-        return ALU_I;
-
-      SLLI, SRLI, SRAI, SLL, SRL, SRA:
-        return SHIFT;
-
-      LB, LH, LW, LBU, LHU:
-        return LOAD;
-
-      SB, SH, SW:
-        return STORE;
-
-      BEQ, BNE, BLT, BGE, BLTU, BGEU:
-        return BRANCH;
-
-      JAL, JALR:
-        return JUMP;
-
-      MUL, MULH, MULHSU, MULHU, DIV, DIVU, REM, REMU:
-        return MULDIV;
-
-      LUI, AUIPC:
-        return UPPER;
-
-      default:
-        return ALU_R;
-    endcase
-  endfunction
+    // Instruction group classifier
+    function automatic instr_group_e classify_group(instr_e op);
+        case (op)
+            ADD, SUB, SLT, SLTU, XOR, OR, AND:                  return ALU_R;
+            ADDI, SLTI, SLTIU, XORI, ORI, ANDI:                 return ALU_I;
+            SLLI, SRLI, SRAI, SLL, SRL, SRA:                    return SHIFT;
+            LB, LH, LW, LBU, LHU:                               return LOAD;
+            SB, SH, SW:                                         return STORE;
+            BEQ, BNE, BLT, BGE, BLTU, BGEU:                     return BRANCH;
+            JAL, JALR:                                          return JUMP;
+            MUL, MULH, MULHSU, MULHU, DIV, DIVU, REM, REMU:     return MULDIV;
+            LUI, AUIPC:                                         return UPPER;
+            default:                                            return ALU_R;
+        endcase
+    endfunction
   
     // apply be mask or data
     function automatic logic [31:0] apply_be_mask(logic [31:0] old_val, new_val, logic [3:0] be);

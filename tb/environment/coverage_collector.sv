@@ -1,7 +1,7 @@
-import shared_pkg::*;
+import instruction_coverage_pkg::*;
+
 class coverage_collector extends uvm_component;
     `uvm_component_utils(coverage_collector)
-
 
     // exports
     uvm_analysis_export#(instruction_seq_item) instr_exp;
@@ -9,28 +9,34 @@ class coverage_collector extends uvm_component;
 
     // fifos
     uvm_tlm_analysis_fifo#(instruction_seq_item) instr_fifo;
-    uvm_tlm_analysis_fifo#(data_seq_item) data_fifo;
+    uvm_tlm_analysis_fifo#(data_seq_item)         data_fifo;
 
     // Event to handle the reset interruption
     uvm_analysis_imp#(reset_item, coverage_collector) rst_imp;
     uvm_event rst_event;
 
+    // coverage group instance
+    instruction_cg instr_cg;
+
+    bit in_reset = 0;
+
     function new(string name = "coverage_collector", uvm_component parent=null);
         super.new(name, parent);
-        covgp = new();
+        instr_cg = new();
     endfunction : new
 
     virtual function void build_phase(uvm_phase phase);
         super.build_phase(phase);
 
         instr_exp = new("instr_exp",  this);
-        data_exp = new("data_exp", this);
-        rst_imp = new("rst_imp", this);
+        data_exp  = new("data_exp", this);
 
         instr_fifo = new("instr_fifo",  this);
-        data_fifo = new("data_fifo", this);
+        data_fifo  = new("data_fifo", this);
 
+        rst_imp   = new("rst_imp", this);
         rst_event = new("rst_event");
+
     endfunction : build_phase
 
     virtual function void connect_phase(uvm_phase phase);
@@ -45,21 +51,13 @@ class coverage_collector extends uvm_component;
         forever begin
             fork
                 fork
-                    begin
-                        instr_sample();
-                    end
-                    // begin
-                        
-                    // end
+                    instr_sample();
                 join
                 begin
                     rst_event.wait_trigger();
 
                     instr_fifo.flush();
                     data_fifo.flush();
-
-                    instr_item = instruction_seq_item::type_id::create("instr_item");
-                    data_item = data_seq_item::type_id::create("data_item");
 
                     `uvm_info("COV_RST", "Coverage FIFOs flushed and state cleared due to reset", UVM_HIGH)
                 end
@@ -69,22 +67,65 @@ class coverage_collector extends uvm_component;
         end
     endtask : run_phase
 
-    virtual function void instr_sample();
-        instruction_seq_item instr_item;
+    protected task instr_sample();
+        instruction_seq_item item;
+        logic [31:0] inst;
+        instr_e op;
+        instr_group_e group_op;
+        logic signed [31:0] imm;
+        logic [4:0] shamt;
+        bit rd_used;
+        bit rs1_used;
+        bit rs2_used;
+        bit imm_used;
+        bit shamt_used;
 
         forever begin
-            instr_fifo.get(instr_item);
+          instr_fifo.get(item);
 
-            instr_cg.sample(
+          if (in_reset)
+            continue;
 
-            );
+          inst = item.data;
+
+          op       = decode_instr(inst);
+          group_op = classify_group(op);
+
+          rd_used   = has_rd(op);
+          rs1_used  = has_rs1(op);
+          rs2_used  = has_rs2(op);
+          imm_used  = has_imm(op);
+          shamt_used = has_shamt(op);
+
+          imm   = get_imm_value(inst, op);
+          shamt = inst[24:20];
+
+          instr_cg.sample(
+                inst,
+                op,
+                group_op,
+                imm,
+                shamt,
+                rd_used,
+                rs1_used,
+                rs2_used,
+                imm_used,
+                shamt_used
+          );
         end
-    endfunction : instr_sample
+    endtask : instr_sample
 
     virtual function void write(reset_item rst_item);
+        instr_fifo.flush();
+        data_fifo.flush();
+
         if (rst_item.reset_state == 1'b0) begin
             rst_event.trigger();
+            in_reset = 1;
         end
+        else
+            in_reset = 0;
+
     endfunction
 
 endclass : coverage_collector

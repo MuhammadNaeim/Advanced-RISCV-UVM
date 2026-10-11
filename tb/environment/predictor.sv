@@ -93,8 +93,8 @@ class predictor extends uvm_component;
         if (rst_item.reset_state == 1'b0) begin
             in_reset = 1'b1;
             shadow_data_mem.flush_memory();
-            foreach (shadow_reg_file[i]) shadow_reg_file[i] = '0;
-            shadow_reg_file[1] = 32'hA5A5_A5A5; // seed non-zero data source for store/load validation
+            foreach (shadow_reg_file[i]) 
+                shadow_reg_file[i] = '0;
             target_address = '0;
             predicted_load_data = '0;
             `uvm_info("PRED_RST", "Predictor state cleared due to async reset", UVM_NONE)

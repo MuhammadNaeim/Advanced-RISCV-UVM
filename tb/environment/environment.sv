@@ -3,7 +3,7 @@ class environment extends uvm_env;
 
 	// components
 
-	// coverage_collector cov;
+	coverage_collector cov;
 	predictor          pdt;
 	// scoreboard		   scb;
 
@@ -22,7 +22,7 @@ class environment extends uvm_env;
 	virtual function void build_phase(uvm_phase phase);
 		super.build_phase(phase);
 
-		// cov = coverage_collector::type_id::create("cov", this);
+		cov = coverage_collector::type_id::create("cov", this);
 		pdt = predictor::type_id::create("pdt", this);
 		// scb = scoreboard::type_id::create("scb", this);
 
@@ -37,8 +37,8 @@ class environment extends uvm_env;
 	virtual function void connect_phase(uvm_phase phase);
 		super.connect_phase(phase);
 		// cov
-		// instr_agt.mon_ap.connect(cov.instr_exp);
-		// data_agt.mon_ap.connect(cov.data_exp);
+		instr_agt.mon_ap.connect(cov.instr_exp);
+		data_agt.mon_ap.connect(cov.data_exp);
 		
 		// pdt
 		instr_agt.mon_ap.connect(pdt.instr_imp);
