@@ -11,6 +11,11 @@ class environment extends uvm_env;
 	reset_agent       rst_agt;
 	debug_agent       dbg_agt;
 
+	mul_agent          mul_agt;
+	mul_agent_config   mul_cfg;
+	mul_scoreboard     mul_scb;
+	virtual alu_mul_if mul_vif;
+
 	// virtual sequencer
 	virtual_sequencer vsqr;
 
@@ -29,6 +34,15 @@ class environment extends uvm_env;
 		data_agt  = data_agent::type_id::create("data_agt", this);
 		rst_agt   = reset_agent::type_id::create("rst_agt", this);
 		dbg_agt   = debug_agent::type_id::create("dbg_agt", this);
+
+		if (!uvm_config_db#(virtual alu_mul_if)::get(this, "", "alu_mul_vif", mul_vif))
+			`uvm_fatal(get_full_name(), "Error: can't get the ALU_MUL interface \"alu_mul_vif\" (is alu_mul_bind instantiated in top?)")
+		mul_cfg = mul_agent_config::type_id::create("mul_cfg");  
+		mul_cfg.set_vif(mul_vif);                                
+		mul_cfg.set_mode(UVM_PASSIVE);                           
+		uvm_config_db#(mul_agent_config)::set(this, "mul_agt", "mul_cfg", mul_cfg); 
+		mul_agt = mul_agent::type_id::create("mul_agt", this);       
+		mul_scb = mul_scoreboard::type_id::create("mul_scb", this); 
 
 		vsqr = virtual_sequencer::type_id::create("vsqr", this);
 	endfunction : build_phase
@@ -50,6 +64,14 @@ class environment extends uvm_env;
 		rst_agt.rst_ap.connect(cov.rst_imp);
 		rst_agt.rst_ap.connect(pdt.rst_imp);
 		rst_agt.rst_ap.connect(scb.rst_imp);
+
+		//mul
+		mul_agt.mon_ap.connect(pdt.mul_imp);        
+		pdt.mul_ap.connect(mul_scb.mul_exp_exp);    
+		mul_agt.mon_ap.connect(mul_scb.mul_act_exp);
+		mul_agt.mon_ap.connect(cov.mul_exp);        
+		mul_agt.mon_ap.connect(scb.mul_act_exp);    
+		pdt.mul_ap.connect(scb.mul_exp_exp);  
 
 		// connect virtual sequencer to agent sequencers
 		vsqr.instr_sqr = instr_agt.sqr;
