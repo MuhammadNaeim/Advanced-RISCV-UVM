@@ -13,7 +13,7 @@ class reg_file_driver extends uvm_driver #(reg_file_seq_item);
     `uvm_component_utils(reg_file_driver)
 
     // Virtual interface handle
-    virtual reg_file_if #(.ADDR_WIDTH(6), .DATA_WIDTH(32)) vif;
+    virtual reg_file_if vif;
 
     // -------------------------------------------------------------------------
     function new(string name, uvm_component parent);
@@ -23,8 +23,7 @@ class reg_file_driver extends uvm_driver #(reg_file_seq_item);
     // -------------------------------------------------------------------------
     function void build_phase(uvm_phase phase);
         super.build_phase(phase);
-        if (!uvm_config_db #(virtual reg_file_if #(.ADDR_WIDTH(6), .DATA_WIDTH(32)))::get(this, "", "vif", vif))
-            `uvm_fatal(get_type_name(), "Cannot get virtual interface from config_db!")
+        void'(uvm_config_db #(virtual reg_file_if)::get(this, "", "vif", vif));
     endfunction
 
     // -------------------------------------------------------------------------

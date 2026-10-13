@@ -1,5 +1,6 @@
 `uvm_analysis_imp_decl(_instr)
 `uvm_analysis_imp_decl(_rst)
+`uvm_analysis_imp_decl(_rf)
 
 class predictor extends uvm_component;
     `uvm_component_utils(predictor)
@@ -7,6 +8,7 @@ class predictor extends uvm_component;
     // Analysis imps
     uvm_analysis_imp_instr#(instruction_seq_item, predictor) instr_imp;
     uvm_analysis_imp_rst  #(reset_item,           predictor) rst_imp;
+    uvm_analysis_imp_rf   #(reg_file_seq_item,    predictor) rf_imp;
 
     // Analysis port to scoreboard
     uvm_analysis_port#(data_seq_item) data_ap;
@@ -30,6 +32,7 @@ class predictor extends uvm_component;
         instr_imp = new("instr_imp", this);
         data_ap   = new("data_ap", this);
         rst_imp   = new("rst_imp", this);
+        rf_imp    = new("rf_imp", this);
 
         shadow_data_mem = new();
     endfunction
@@ -101,6 +104,21 @@ class predictor extends uvm_component;
         end else begin
             in_reset = 1'b0;
         end
+    endfunction
+
+    // Register file write handler - synchronize shadow registers
+    virtual function void write_rf(reg_file_seq_item item);
+        if (in_reset) return;
+
+        if (item.we_b && (item.waddr_b != 0) && (item.waddr_b < 32)) begin
+            shadow_reg_file[item.waddr_b] = item.wdata_b;
+        end
+        if (item.we_a && (item.waddr_a != 0) && (item.waddr_a < 32)) begin
+            if (!(item.we_b && (item.waddr_b == item.waddr_a))) begin
+                shadow_reg_file[item.waddr_a] = item.wdata_a;
+            end
+        end
+        shadow_reg_file[0] = 32'b0;
     endfunction
 
 endclass : predictor

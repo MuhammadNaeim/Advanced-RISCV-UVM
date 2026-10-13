@@ -9,6 +9,7 @@ package env_pkg;
 	import data_pkg::*;
 	import reset_pkg::*;
 	import debug_pkg::*;
+	import reg_file_pkg::*;
 
     `include "shadow_data_memory.sv"
 

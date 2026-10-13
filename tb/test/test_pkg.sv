@@ -4,6 +4,7 @@
 `include "data_pkg.sv"
 `include "reset_pkg.sv"
 `include "debug_pkg.sv"
+`include "reg_file_pkg.sv"
 `include "env_pkg.sv"
 
 package test_pkg;
@@ -15,6 +16,7 @@ package test_pkg;
 	import data_pkg::*;
 	import reset_pkg::*;
 	import debug_pkg::*;
+	import reg_file_pkg::*;
 
 	`include "uvm_macros.svh"
 

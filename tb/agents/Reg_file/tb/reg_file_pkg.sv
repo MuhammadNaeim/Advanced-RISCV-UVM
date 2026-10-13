@@ -7,13 +7,20 @@
 //               dependency order.  Include this single file in tb_top.
 // ============================================================================
 
+`include "reg_file_if.sv"
+
 package reg_file_pkg;
 
     import uvm_pkg::*;
+    import shared_pkg::*;
+    import base_pkg::*;
     `include "uvm_macros.svh"
 
     // ---- Core transaction ----
     `include "reg_file_seq_item.sv"
+
+    // ---- Configuration ----
+    `include "reg_file_agent_config.sv"
 
     // ---- Sequences (depend on seq_item) ----
     `include "reg_file_sequences.sv"

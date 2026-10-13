@@ -7,6 +7,7 @@ class coverage_collector extends uvm_component;
     // exports
     uvm_analysis_export#(instruction_seq_item) instr_exp;
     uvm_analysis_export#(data_seq_item)         data_exp;
+    uvm_analysis_export#(reg_file_seq_item)     rf_exp;
 
     // fifos
     uvm_tlm_analysis_fifo#(instruction_seq_item) instr_fifo;
@@ -19,6 +20,7 @@ class coverage_collector extends uvm_component;
     // coverage group instance
     instruction_covgp instr_cg;
     data_covgp         data_cg;
+    reg_file_coverage rf_cg;
 
     bit in_reset = 0;
 
@@ -33,6 +35,7 @@ class coverage_collector extends uvm_component;
 
         instr_exp = new("instr_exp",  this);
         data_exp  = new("data_exp", this);
+        rf_exp    = new("rf_exp", this);
 
         instr_fifo = new("instr_fifo",  this);
         data_fifo  = new("data_fifo", this);
@@ -40,12 +43,15 @@ class coverage_collector extends uvm_component;
         rst_imp   = new("rst_imp", this);
         rst_event = new("rst_event");
 
+        rf_cg     = reg_file_coverage::type_id::create("rf_cg", this);
+
     endfunction : build_phase
 
     virtual function void connect_phase(uvm_phase phase);
         super.connect_phase(phase);
         instr_exp.connect(instr_fifo.analysis_export);
         data_exp.connect(data_fifo.analysis_export);
+        rf_exp.connect(rf_cg.analysis_export);
     endfunction
 
     virtual task run_phase(uvm_phase phase);

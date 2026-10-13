@@ -12,7 +12,7 @@
 `timescale 1ns/1ps
 
 interface reg_file_if #(
-    parameter ADDR_WIDTH = 5,
+    parameter ADDR_WIDTH = 6,
     parameter DATA_WIDTH = 32
 )(
     input logic clk,

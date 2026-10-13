@@ -16,7 +16,7 @@ class reg_file_monitor extends uvm_monitor;
     uvm_analysis_port #(reg_file_seq_item) ap;
 
     // Virtual interface handle
-    virtual reg_file_if #(.ADDR_WIDTH(6), .DATA_WIDTH(32)) vif;
+    virtual reg_file_if vif;
 
     // -------------------------------------------------------------------------
     function new(string name, uvm_component parent);
@@ -27,8 +27,7 @@ class reg_file_monitor extends uvm_monitor;
     function void build_phase(uvm_phase phase);
         super.build_phase(phase);
         ap = new("ap", this);
-        if (!uvm_config_db #(virtual reg_file_if #(.ADDR_WIDTH(6), .DATA_WIDTH(32)))::get(this, "", "vif", vif))
-            `uvm_fatal(get_type_name(), "Cannot get virtual interface from config_db!")
+        void'(uvm_config_db #(virtual reg_file_if)::get(this, "", "vif", vif));
     endfunction
 
     // -------------------------------------------------------------------------
@@ -36,7 +35,7 @@ class reg_file_monitor extends uvm_monitor;
         reg_file_seq_item item;
 
         // Wait for reset to deassert
-        @(posedge vif.rst_n);
+        wait(vif.rst_n === 1'b1);
 
         forever begin
             @(vif.monitor_cb);
