@@ -1,5 +1,4 @@
 `include "test_pkg.sv"
-`include "alu_mul_bind.sv"
 
 import uvm_pkg::*;
 import shared_pkg::*;
@@ -9,7 +8,6 @@ import instruction_pkg::*;
 import data_pkg::*;
 import debug_pkg::*;
 import reg_file_pkg::*;
-import mul_pkg::*;
 
 module top;
 	logic clk;
@@ -20,7 +18,6 @@ module top;
 	reset_if         rst_if(clk);
 	debug_if         dbg_if(clk);
 	reg_file_if      rf_if(clk, rst_if.rst_n);
-	alu_mul_bind     mul_bind ();
 
 	// dut instance
 	cv32e40p_top #(
