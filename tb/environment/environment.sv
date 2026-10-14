@@ -5,6 +5,7 @@ class environment extends uvm_env;
 	coverage_collector  cov;
 	predictor           pdt;
 	scoreboard		    scb;
+	reg_file_scoreboard rf_scb;
 
 	instruction_agent   instr_agt;
 	data_agent          data_agt;
@@ -25,6 +26,7 @@ class environment extends uvm_env;
 		cov    = coverage_collector::type_id::create("cov", this);
 		pdt    = predictor::type_id::create("pdt", this);
 		scb    = scoreboard::type_id::create("scb", this);
+		rf_scb = reg_file_scoreboard::type_id::create("rf_scb", this);
 
 		instr_agt = instruction_agent::type_id::create("instr_agt", this);
 		data_agt  = data_agent::type_id::create("data_agt", this);
@@ -45,10 +47,14 @@ class environment extends uvm_env;
 		// pdt
 		instr_agt.mon_ap.connect(pdt.instr_imp);
 		
-		// scb
+		// scb (Total Project Scoreboard)
 		data_agt.mon_ap.connect(scb.data_act_exp);
 		pdt.data_ap.connect(scb.data_exp_exp);
 		rf_agt.mon_ap.connect(scb.rf_act_exp);
+		pdt.rf_ap.connect(scb.rf_exp_exp);
+
+		// rf_scb (Dedicated Reg File Scoreboard)
+		rf_agt.mon_ap.connect(rf_scb.analysis_export);
 
 		// rst
 		rst_agt.rst_ap.connect(cov.rst_imp);

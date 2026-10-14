@@ -5,11 +5,13 @@ class scoreboard extends uvm_scoreboard;
     uvm_analysis_export #(data_seq_item)     data_act_exp;
     uvm_analysis_export #(data_seq_item)     data_exp_exp;
     uvm_analysis_export #(reg_file_seq_item) rf_act_exp;
+    uvm_analysis_export #(reg_file_seq_item) rf_exp_exp;
 
     // data fifos
     uvm_tlm_analysis_fifo #(data_seq_item)     data_act_fifo;
     uvm_tlm_analysis_fifo #(data_seq_item)     data_exp_fifo;
     uvm_tlm_analysis_fifo #(reg_file_seq_item) rf_act_fifo;
+    uvm_tlm_analysis_fifo #(reg_file_seq_item) rf_exp_fifo;
 
     // reset imp
     uvm_analysis_imp_rst #(reset_item, scoreboard) rst_imp;
@@ -34,10 +36,12 @@ class scoreboard extends uvm_scoreboard;
         data_act_exp = new("data_act_exp", this);
         data_exp_exp = new("data_exp_exp", this);
         rf_act_exp   = new("rf_act_exp",   this);
+        rf_exp_exp   = new("rf_exp_exp",   this);
 
         data_act_fifo = new("data_act_fifo", this);
         data_exp_fifo = new("data_exp_fifo", this);
         rf_act_fifo   = new("rf_act_fifo",   this);
+        rf_exp_fifo   = new("rf_exp_fifo",   this);
 
         rst_imp   = new("rst_imp", this);
         rst_event = new("rst_event");
@@ -48,6 +52,7 @@ class scoreboard extends uvm_scoreboard;
         data_act_exp.connect(data_act_fifo.analysis_export);
         data_exp_exp.connect(data_exp_fifo.analysis_export);
         rf_act_exp.connect(rf_act_fifo.analysis_export);
+        rf_exp_exp.connect(rf_exp_fifo.analysis_export);
     endfunction
 
     // reset handler
@@ -56,6 +61,7 @@ class scoreboard extends uvm_scoreboard;
             data_act_fifo.flush();
             data_exp_fifo.flush();
             rf_act_fifo.flush();
+            rf_exp_fifo.flush();
             foreach (ref_reg_file[i]) ref_reg_file[i] = 32'b0;
             rst_event.trigger();
             `uvm_info("SCB_RST", "Scoreboard pipeline FIFOs flushed due to reset", UVM_HIGH)
@@ -101,45 +107,71 @@ class scoreboard extends uvm_scoreboard;
     endtask : data_check
 
     protected task rf_check();
-        reg_file_seq_item item;
+        reg_file_seq_item act_item, exp_item;
         forever begin
-            rf_act_fifo.get(item);
+            rf_act_fifo.get(act_item);
 
             // 1. Check read ports against pre-write reference values
-            if (item.raddr_a < 32) begin
-                if (item.rdata_a !== ref_reg_file[item.raddr_a]) begin
+            if (act_item.raddr_a < 32) begin
+                if (act_item.rdata_a !== ref_reg_file[act_item.raddr_a]) begin
                     rf_error++;
-                    `uvm_error("RF_SCB_FAIL", $sformatf("Mismatch Port A: addr=0x%02h expected=0x%08h got=0x%08h", item.raddr_a, ref_reg_file[item.raddr_a], item.rdata_a))
+                    `uvm_error("RF_SCB_FAIL", $sformatf("Mismatch Port A: addr=0x%02h expected=0x%08h got=0x%08h", act_item.raddr_a, ref_reg_file[act_item.raddr_a], act_item.rdata_a))
                 end else begin
                     rf_correct++;
                 end
             end
 
-            if (item.raddr_b < 32) begin
-                if (item.rdata_b !== ref_reg_file[item.raddr_b]) begin
+            if (act_item.raddr_b < 32) begin
+                if (act_item.rdata_b !== ref_reg_file[act_item.raddr_b]) begin
                     rf_error++;
-                    `uvm_error("RF_SCB_FAIL", $sformatf("Mismatch Port B: addr=0x%02h expected=0x%08h got=0x%08h", item.raddr_b, ref_reg_file[item.raddr_b], item.rdata_b))
+                    `uvm_error("RF_SCB_FAIL", $sformatf("Mismatch Port B: addr=0x%02h expected=0x%08h got=0x%08h", act_item.raddr_b, ref_reg_file[act_item.raddr_b], act_item.rdata_b))
                 end else begin
                     rf_correct++;
                 end
             end
 
-            if (item.raddr_c < 32) begin
-                if (item.rdata_c !== ref_reg_file[item.raddr_c]) begin
+            if (act_item.raddr_c < 32) begin
+                if (act_item.rdata_c !== ref_reg_file[act_item.raddr_c]) begin
                     rf_error++;
-                    `uvm_error("RF_SCB_FAIL", $sformatf("Mismatch Port C: addr=0x%02h expected=0x%08h got=0x%08h", item.raddr_c, ref_reg_file[item.raddr_c], item.rdata_c))
+                    `uvm_error("RF_SCB_FAIL", $sformatf("Mismatch Port C: addr=0x%02h expected=0x%08h got=0x%08h", act_item.raddr_c, ref_reg_file[act_item.raddr_c], act_item.rdata_c))
                 end else begin
                     rf_correct++;
                 end
             end
 
-            // 2. Update reference model (Port B > Port A priority)
-            if (item.we_b && (item.waddr_b != 0) && (item.waddr_b < 32)) begin
-                ref_reg_file[item.waddr_b] = item.wdata_b;
+            // 2. Compare actual write with predicted expected write from Predictor
+            if (act_item.we_a || act_item.we_b) begin
+                if (rf_exp_fifo.try_get(exp_item)) begin
+                    if (exp_item.we_b && act_item.we_b) begin
+                        if ((act_item.waddr_b == exp_item.waddr_b) && (act_item.wdata_b == exp_item.wdata_b)) begin
+                            rf_correct++;
+                            `uvm_info("RF_SCB_PASS", $sformatf("Predictor Match WB: R[%0d] = 0x%08h", act_item.waddr_b, act_item.wdata_b), UVM_HIGH)
+                        end else begin
+                            rf_error++;
+                            `uvm_error("RF_SCB_FAIL", $sformatf("Predictor Mismatch Port B: Exp R[%0d]=0x%08h, Got R[%0d]=0x%08h",
+                                exp_item.waddr_b, exp_item.wdata_b, act_item.waddr_b, act_item.wdata_b))
+                        end
+                    end
+                    else if (exp_item.we_a && act_item.we_a) begin
+                        if ((act_item.waddr_a == exp_item.waddr_a) && (act_item.wdata_a == exp_item.wdata_a)) begin
+                            rf_correct++;
+                            `uvm_info("RF_SCB_PASS", $sformatf("Predictor Match WA: R[%0d] = 0x%08h", act_item.waddr_a, act_item.wdata_a), UVM_HIGH)
+                        end else begin
+                            rf_error++;
+                            `uvm_error("RF_SCB_FAIL", $sformatf("Predictor Mismatch Port A: Exp R[%0d]=0x%08h, Got R[%0d]=0x%08h",
+                                exp_item.waddr_a, exp_item.wdata_a, act_item.waddr_a, act_item.wdata_a))
+                        end
+                    end
+                end
             end
-            if (item.we_a && (item.waddr_a != 0) && (item.waddr_a < 32)) begin
-                if (!(item.we_b && (item.waddr_b == item.waddr_a))) begin
-                    ref_reg_file[item.waddr_a] = item.wdata_a;
+
+            // 3. Update reference model (Port B > Port A priority)
+            if (act_item.we_b && (act_item.waddr_b != 0) && (act_item.waddr_b < 32)) begin
+                ref_reg_file[act_item.waddr_b] = act_item.wdata_b;
+            end
+            if (act_item.we_a && (act_item.waddr_a != 0) && (act_item.waddr_a < 32)) begin
+                if (!(act_item.we_b && (act_item.waddr_b == act_item.waddr_a))) begin
+                    ref_reg_file[act_item.waddr_a] = act_item.wdata_a;
                 end
             end
             ref_reg_file[0] = 32'b0;
