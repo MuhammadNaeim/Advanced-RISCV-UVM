@@ -82,7 +82,7 @@ class test_random extends test_base;
 
 		`uvm_info("DEBUG", "this is the end of the random test", UVM_NONE)
 		#100
-		`uvm_info("REPORT", $sformatf("this is the report: Data SCB (correct: %d, errors: %d) | RegFile SCB (pass: %d, fail: %d)", env.scb.correct, env.scb.error, env.rf_scb.pass_count, env.rf_scb.fail_count), UVM_NONE)
+		`uvm_info("REPORT", $sformatf("this is the report: Data SCB (correct: %d, errors: %d) | RegFile SCB (pass: %d, fail: %d)", env.scb.correct, env.scb.error, env.scb.rf_correct, env.scb.rf_error), UVM_NONE)
 		phase.drop_objection(this);
 
 	endtask : run_phase

@@ -1,5 +1,6 @@
 import instruction_coverage_pkg::*;
 import data_coverage_pkg::*;
+import reg_file_coverage_pkg::*;
 
 class coverage_collector extends uvm_component;
     `uvm_component_utils(coverage_collector)
@@ -12,6 +13,7 @@ class coverage_collector extends uvm_component;
     // fifos
     uvm_tlm_analysis_fifo#(instruction_seq_item) instr_fifo;
     uvm_tlm_analysis_fifo#(data_seq_item)         data_fifo;
+    uvm_tlm_analysis_fifo#(reg_file_seq_item)     rf_fifo;
 
     // Event to handle the reset interruption
     uvm_analysis_imp#(reset_item, coverage_collector) rst_imp;
@@ -20,7 +22,7 @@ class coverage_collector extends uvm_component;
     // coverage group instance
     instruction_covgp instr_cg;
     data_covgp         data_cg;
-    reg_file_coverage rf_cg;
+    reg_file_covgp    rf_cg;
 
     bit in_reset = 0;
 
@@ -28,22 +30,22 @@ class coverage_collector extends uvm_component;
         super.new(name, parent);
         instr_cg = new();
         data_cg  = new();
+        rf_cg    = new();
     endfunction : new
 
     virtual function void build_phase(uvm_phase phase);
         super.build_phase(phase);
 
         instr_exp = new("instr_exp",  this);
-        data_exp  = new("data_exp", this);
-        rf_exp    = new("rf_exp", this);
+        data_exp  = new("data_exp",   this);
+        rf_exp    = new("rf_exp",     this);
 
-        instr_fifo = new("instr_fifo",  this);
-        data_fifo  = new("data_fifo", this);
+        instr_fifo = new("instr_fifo", this);
+        data_fifo  = new("data_fifo",  this);
+        rf_fifo    = new("rf_fifo",    this);
 
         rst_imp   = new("rst_imp", this);
         rst_event = new("rst_event");
-
-        rf_cg     = reg_file_coverage::type_id::create("rf_cg", this);
 
     endfunction : build_phase
 
@@ -51,7 +53,7 @@ class coverage_collector extends uvm_component;
         super.connect_phase(phase);
         instr_exp.connect(instr_fifo.analysis_export);
         data_exp.connect(data_fifo.analysis_export);
-        rf_exp.connect(rf_cg.analysis_export);
+        rf_exp.connect(rf_fifo.analysis_export);
     endfunction
 
     virtual task run_phase(uvm_phase phase);
@@ -61,13 +63,15 @@ class coverage_collector extends uvm_component;
             fork
                 fork
                     instr_sample();
-                     data_sample();
+                    data_sample();
+                    rf_sample();
                 join
                 begin
                     rst_event.wait_trigger();
 
                     instr_fifo.flush();
                     data_fifo.flush();
+                    rf_fifo.flush();
 
                     `uvm_info("COV_RST", "Coverage FIFOs flushed and state cleared due to reset", UVM_HIGH)
                 end
@@ -144,9 +148,36 @@ class coverage_collector extends uvm_component;
         end
     endtask : data_sample
 
+    protected task rf_sample();
+        reg_file_seq_item item;
+
+        forever begin
+            rf_fifo.get(item);
+
+            if (in_reset)
+                continue;
+
+            rf_cg.sample(
+                item.we_a,
+                item.waddr_a,
+                item.wdata_a,
+                item.we_b,
+                item.waddr_b,
+                item.wdata_b,
+                item.raddr_a,
+                item.rdata_a,
+                item.raddr_b,
+                item.rdata_b,
+                item.raddr_c,
+                item.rdata_c
+            );
+        end
+    endtask : rf_sample
+
     virtual function void write(reset_item rst_item);
         instr_fifo.flush();
         data_fifo.flush();
+        rf_fifo.flush();
 
         if (rst_item.reset_state == 1'b0) begin
             rst_event.trigger();
