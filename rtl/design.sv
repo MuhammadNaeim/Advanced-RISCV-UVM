@@ -4,7 +4,7 @@
 `include"cv32e40p_if_stage.sv"
 `include"cv32e40p_cs_registers.sv"
 `include"cv32e40p_register_file_ff.sv"
-`include"cv32e40p_register_file_latch.sv"
+// `include"cv32e40p_register_file_latch.sv"
 `include"cv32e40p_load_store_unit.sv"
 `include"cv32e40p_id_stage.sv"
 `include"cv32e40p_aligner.sv"

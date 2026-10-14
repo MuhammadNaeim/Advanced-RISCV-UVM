@@ -8,6 +8,8 @@ import reset_pkg::*;
 import instruction_pkg::*;
 import data_pkg::*;
 import debug_pkg::*;
+import reg_file_pkg::*;
+import mul_pkg::*;
 
 module top;
 	logic clk;
@@ -17,6 +19,7 @@ module top;
 	data_if 	    data_if(clk);
 	reset_if         rst_if(clk);
 	debug_if         dbg_if(clk);
+	reg_file_if      rf_if(clk, rst_if.rst_n);
 	alu_mul_bind     mul_bind ();
 
 	// dut instance
@@ -79,6 +82,31 @@ module top;
 	bind u_core instruction_sva instr_asrt(instr_if.ASSERT, rst_if.rst_n);
 	bind u_core data_sva data_asrt(data_if.ASSERT, rst_if.rst_n);
 
+	// Tap internal Register File signals to rf_if
+	assign rf_if.scan_cg_en_i = u_core.core_i.id_stage_i.register_file_i.scan_cg_en_i;
+
+	// Read port a
+	assign rf_if.raddr_a_i    = u_core.core_i.id_stage_i.register_file_i.raddr_a_i;
+	assign rf_if.rdata_a_o    = u_core.core_i.id_stage_i.register_file_i.rdata_a_o;
+
+	// Read port b
+	assign rf_if.raddr_b_i    = u_core.core_i.id_stage_i.register_file_i.raddr_b_i;
+	assign rf_if.rdata_b_o    = u_core.core_i.id_stage_i.register_file_i.rdata_b_o;
+
+	// Read port c
+	assign rf_if.raddr_c_i    = u_core.core_i.id_stage_i.register_file_i.raddr_c_i;
+	assign rf_if.rdata_c_o    = u_core.core_i.id_stage_i.register_file_i.rdata_c_o;
+
+	// Write port a
+	assign rf_if.waddr_a_i    = u_core.core_i.id_stage_i.register_file_i.waddr_a_i;
+	assign rf_if.wdata_a_i    = u_core.core_i.id_stage_i.register_file_i.wdata_a_i;
+	assign rf_if.we_a_i       = u_core.core_i.id_stage_i.register_file_i.we_a_i;
+
+	// Write port b
+	assign rf_if.waddr_b_i    = u_core.core_i.id_stage_i.register_file_i.waddr_b_i;
+	assign rf_if.wdata_b_i    = u_core.core_i.id_stage_i.register_file_i.wdata_b_i;
+	assign rf_if.we_b_i       = u_core.core_i.id_stage_i.register_file_i.we_b_i;
+
 	// Dump waveforms
 	// initial begin
 	// 	$dumpfile("waves.vcd");
@@ -92,6 +120,7 @@ module top;
 		uvm_config_db#(virtual data_if)::set(null, "uvm_test_top", "data_vif",data_if);
 		uvm_config_db#(virtual reset_if)::set(null, "uvm_test_top", "rst_vif", rst_if);
 		uvm_config_db#(virtual debug_if)::set(null, "uvm_test_top", "dbg_vif", dbg_if);
+		uvm_config_db#(virtual reg_file_if)::set(null, "uvm_test_top", "rf_vif", rf_if);
 
 		fork
 			reset();
