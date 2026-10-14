@@ -59,6 +59,7 @@ vlog -sv -work work \
     +incdir+$TB_DIR/agents/reset \
     +incdir+$TB_DIR/agents/debug \
     +incdir+$TB_DIR/agents/Reg_file/tb \
+    +incdir+$TB_DIR/agents/mul \
     $TB_DIR/top.sv
 
 echo "============================================================"
