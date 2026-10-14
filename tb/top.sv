@@ -9,6 +9,7 @@ import instruction_pkg::*;
 import data_pkg::*;
 import debug_pkg::*;
 import reg_file_pkg::*;
+import mul_pkg::*;
 
 module top;
 	logic clk;
