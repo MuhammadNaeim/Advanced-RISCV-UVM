@@ -77,7 +77,6 @@ class mul_scoreboard extends uvm_scoreboard;
         super.check_phase(phase); 
         if (pass_count + fail_count == 0) 
             `uvm_warning("MUL_SCB", "No MUL/MULH/MULHSU/MULHU/DIV/DIVU/REM/REMU instruction was checked in this test") 
-         EXPECTED items left over are normal: wrong-path fetches and instructions still in flight at the end
         `uvm_info("MUL_SCB", $sformatf("EXPECTED still pending at end (wrong-path or in flight): %0d", pend.q.size()), UVM_LOW) 
     endfunction : check_phase 
 
