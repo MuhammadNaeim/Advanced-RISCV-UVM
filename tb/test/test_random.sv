@@ -7,6 +7,7 @@ class test_random extends test_base;
 	reset_agent_config 		 rst_cfg;
 	debug_agent_config       dbg_cfg;
 	reg_file_agent_config    rf_cfg;
+	mul_agent_config         mul_cfg;
 
 	// variables
 	virtual instruction_if instr_vif;
@@ -14,6 +15,7 @@ class test_random extends test_base;
 	virtual reset_if       rst_vif;
 	virtual debug_if       dbg_vif;
 	virtual reg_file_if    rf_vif;
+	virtual alu_mul_if     mul_vif; 
 
 	function new(string name = "test_random", uvm_component parent=null);
 		super.new(name, parent);
@@ -28,6 +30,7 @@ class test_random extends test_base;
 		rst_cfg   = reset_agent_config::type_id::create("rst_cfg");
 		dbg_cfg   = debug_agent_config::type_id::create("dbg_cfg");
 		rf_cfg    = reg_file_agent_config::type_id::create("rf_cfg");
+		mul_cfg   = mul_agent_config::type_id::create("mul_cfg"); 
 
 		// get interfaces
 		if (!uvm_config_db#(virtual instruction_if)::get(this, "", "instr_vif", instr_vif))
@@ -45,6 +48,9 @@ class test_random extends test_base;
 		if (!uvm_config_db#(virtual reg_file_if)::get(this, "", "rf_vif", rf_vif))
 			`uvm_fatal(get_full_name(), "Error: can't get the reg_file interface")
 
+		if (!uvm_config_db#(virtual alu_mul_if)::get(this, "", "alu_mul_vif", mul_vif)) 
+			`uvm_fatal(get_full_name(), "Error: can't get the ALU_MUL interface \"alu_mul_vif\" (is it set in top.sv?)") 
+
 		instr_cfg.set_vif(instr_vif);
 		instr_cfg.set_mode(UVM_ACTIVE);
 
@@ -60,11 +66,15 @@ class test_random extends test_base;
 		rf_cfg.set_vif(rf_vif);
 		rf_cfg.set_mode(UVM_PASSIVE);
 
+		mul_cfg.set_vif(mul_vif);      
+		mul_cfg.set_mode(UVM_PASSIVE);
+
 		uvm_config_db#(instruction_agent_config)::set(this, "*", "instr_cfg", instr_cfg);
 		uvm_config_db#(data_agent_config)::set(this, "*", "data_cfg", data_cfg);
 		uvm_config_db#(reset_agent_config)::set(this, "*", "rst_cfg", rst_cfg);
 		uvm_config_db#(debug_agent_config)::set(this, "*", "dbg_cfg", dbg_cfg);
 		uvm_config_db#(reg_file_agent_config)::set(this, "*", "reg_file_cfg", rf_cfg);
+		uvm_config_db#(mul_agent_config)::set(this, "*", "mul_cfg", mul_cfg);
 
 	endfunction : build_phase
 
