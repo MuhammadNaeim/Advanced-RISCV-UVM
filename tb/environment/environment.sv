@@ -13,6 +13,9 @@ class environment extends uvm_env;
 	debug_agent         dbg_agt;
 	reg_file_agent      rf_agt;
 
+	mul_agent           mul_agt; 
+	mul_scoreboard      mul_scb; 
+
 	// virtual sequencer
 	virtual_sequencer vsqr;
 
@@ -34,6 +37,9 @@ class environment extends uvm_env;
 		dbg_agt   = debug_agent::type_id::create("dbg_agt", this);
 		rf_agt    = reg_file_agent::type_id::create("rf_agt", this);
 
+		mul_agt = mul_agent::type_id::create("mul_agt", this);      
+		mul_scb = mul_scoreboard::type_id::create("mul_scb", this); 
+
 		vsqr = virtual_sequencer::type_id::create("vsqr", this);
 	endfunction : build_phase
 
@@ -43,6 +49,7 @@ class environment extends uvm_env;
 		instr_agt.mon_ap.connect(cov.instr_exp);
 		data_agt.mon_ap.connect(cov.data_exp);
 		rf_agt.mon_ap.connect(cov.rf_exp);
+		mul_agt.mon_ap.connect(cov.mul_exp);
 		
 		// pdt
 		instr_agt.mon_ap.connect(pdt.instr_imp);
@@ -52,6 +59,10 @@ class environment extends uvm_env;
 		pdt.data_ap.connect(scb.data_exp_exp);
 		rf_agt.mon_ap.connect(scb.rf_act_exp);
 		pdt.rf_ap.connect(scb.rf_exp_exp);
+		pdt.mul_ap.connect(scb.mul_exp_imp);     
+		mul_agt.mon_ap.connect(scb.mul_act_imp); 
+		pdt.mul_ap.connect(mul_scb.mul_exp_imp); 
+		mul_agt.mon_ap.connect(mul_scb.mul_act_imp)
 
 		// rf_scb (Dedicated Reg File Scoreboard)
 		rf_agt.mon_ap.connect(rf_scb.analysis_export);
@@ -60,6 +71,7 @@ class environment extends uvm_env;
 		rst_agt.rst_ap.connect(cov.rst_imp);
 		rst_agt.rst_ap.connect(pdt.rst_imp);
 		rst_agt.rst_ap.connect(scb.rst_imp);
+		rst_agt.rst_ap.connect(mul_scb.rst_imp);
 
 		// connect virtual sequencer to agent sequencers
 		vsqr.instr_sqr = instr_agt.sqr;
