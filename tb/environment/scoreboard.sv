@@ -16,6 +16,11 @@ class scoreboard extends uvm_scoreboard;
     // reset imp
     uvm_analysis_imp_rst #(reset_item, scoreboard) rst_imp;
 
+    uvm_analysis_imp_mul_exp #(mul_seq_item, scoreboard) mul_exp_imp; 
+    uvm_analysis_imp_mul_act #(mul_seq_item, scoreboard) mul_act_imp; 
+    mul_pending_q mul_pend;                                           
+    int mul_correct, mul_error;       
+
     // vars
     int correct, error;
     int rf_correct, rf_error;
@@ -45,6 +50,10 @@ class scoreboard extends uvm_scoreboard;
 
         rst_imp   = new("rst_imp", this);
         rst_event = new("rst_event");
+
+        mul_exp_imp = new("mul_exp_imp", this);
+        mul_act_imp = new("mul_act_imp", this);
+        mul_pend    = new();  
     endfunction
 
     virtual function void connect_phase(uvm_phase phase);
@@ -62,6 +71,7 @@ class scoreboard extends uvm_scoreboard;
             data_exp_fifo.flush();
             rf_act_fifo.flush();
             rf_exp_fifo.flush();
+            mul_pend.flush(); 
             foreach (ref_reg_file[i]) ref_reg_file[i] = 32'b0;
             rst_event.trigger();
             `uvm_info("SCB_RST", "Scoreboard pipeline FIFOs flushed due to reset", UVM_HIGH)
@@ -177,5 +187,35 @@ class scoreboard extends uvm_scoreboard;
             ref_reg_file[0] = 32'b0;
         end
     endtask : rf_check
+
+    virtual function void write_mul_exp(mul_seq_item item);
+        mul_pend.add(item); 
+    endfunction : write_mul_exp 
+
+    virtual function void write_mul_act(mul_seq_item act_item); 
+        mul_seq_item exp_item; 
+        if (!mul_pend.take(act_item, exp_item)) begin 
+            mul_error++;                              
+            `uvm_error("MUL_SCB_FAIL", $sformatf("ACTUAL RV32M op with no EXPECTED (pc=0x%08h instr=0x%08h): %s", act_item.pc, act_item.instr.raw, act_item.convert2string())) 
+            return; 
+        end 
+        mul_check(exp_item, act_item); 
+    endfunction : write_mul_act 
+
+    protected function void mul_check(mul_seq_item mul_exp_item, mul_seq_item mul_act_item); 
+        if (mul_exp_item.compare(mul_act_item)) begin 
+            mul_correct++;                            
+            `uvm_info("MUL_SCB_PASS", $sformatf("Match! %s", mul_act_item.convert2string()), UVM_FULL) 
+        end 
+        else begin 
+            mul_error++; 
+            `uvm_error("MUL_SCB_FAIL", $sformatf("Mismatch: op=%s rd=x%0d rs1=0x%08h rs2=0x%08h expected=0x%08h actual=0x%08h\nExpected: %s\nActual  : %s", mul_act_item.op.name(), mul_act_item.rd, mul_act_item.rs1_val, mul_act_item.rs2_val, mul_exp_item.result, mul_act_item.result, mul_exp_item.convert2string(), mul_act_item.convert2string())) 
+        end 
+    endfunction : mul_check 
+
+    virtual function void report_phase(uvm_phase phase); 
+        super.report_phase(phase); 
+        `uvm_info("MUL_SCB", $sformatf("RV32M Checked : %0d   PASS : %0d   FAIL : %0d", mul_correct + mul_error, mul_correct, mul_error), UVM_NONE) 
+    endfunction : report_phase 
 
 endclass : scoreboard
