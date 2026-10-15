@@ -1,15 +1,12 @@
 class mul_scoreboard extends uvm_scoreboard; 
     `uvm_component_utils(mul_scoreboard) 
 
-     imps (inputs)
     uvm_analysis_imp_mul_exp #(mul_seq_item, mul_scoreboard) mul_exp_imp; 
     uvm_analysis_imp_mul_act #(mul_seq_item, mul_scoreboard) mul_act_imp; 
     uvm_analysis_imp_rst     #(reset_item,   mul_scoreboard) rst_imp; 
 
-     pending EXPECTED items
     mul_pending_q pend; 
 
-     counters
     int unsigned pass_count; 
     int unsigned fail_count; 
     int unsigned unmatched_act; 
