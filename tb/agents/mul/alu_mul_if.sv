@@ -29,4 +29,4 @@ interface alu_mul_if (
 
     modport MON (clocking mon_cb, input clk, input rst_n); 
 
-endinterface : alu_mul_if // 🔥
+endinterface : alu_mul_if 
