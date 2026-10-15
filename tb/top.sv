@@ -1,4 +1,5 @@
 `include "test_pkg.sv"
+`include "alu_mul_bind.sv"
 
 import uvm_pkg::*;
 import shared_pkg::*;
@@ -18,6 +19,7 @@ module top;
 	reset_if         rst_if(clk);
 	debug_if         dbg_if(clk);
 	reg_file_if      rf_if(clk, rst_if.rst_n);
+	alu_mul_bind     mul_bind ();
 
 	// dut instance
 	cv32e40p_top #(
@@ -118,6 +120,7 @@ module top;
 		uvm_config_db#(virtual reset_if)::set(null, "uvm_test_top", "rst_vif", rst_if);
 		uvm_config_db#(virtual debug_if)::set(null, "uvm_test_top", "dbg_vif", dbg_if);
 		uvm_config_db#(virtual reg_file_if)::set(null, "uvm_test_top", "rf_vif", rf_if);
+		uvm_config_db#(virtual alu_mul_if)::set(null, "uvm_test_top", "alu_mul_vif", u_core.core_i.alu_mul_bind_i.mul_if);
 
 		fork
 			reset();
