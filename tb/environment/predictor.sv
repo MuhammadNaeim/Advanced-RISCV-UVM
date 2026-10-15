@@ -7,6 +7,7 @@ class predictor extends uvm_component;
     // Analysis imps
     uvm_analysis_imp_instr#(instruction_seq_item, predictor) instr_imp;
     uvm_analysis_imp_rst  #(reset_item,           predictor) rst_imp;
+    uvm_analysis_port#(mul_seq_item)      mul_ap;
 
     // Analysis ports to scoreboard
     uvm_analysis_port#(data_seq_item)     data_ap;
@@ -31,6 +32,7 @@ class predictor extends uvm_component;
         instr_imp = new("instr_imp", this);
         data_ap   = new("data_ap",   this);
         rf_ap     = new("rf_ap",     this);
+        mul_ap    = new("mul_ap",    this);
         rst_imp   = new("rst_imp",   this);
 
         shadow_data_mem = new();
@@ -47,6 +49,7 @@ class predictor extends uvm_component;
         instr_group_e group;
         data_seq_item data_txn;
         reg_file_seq_item exp_rf;
+        mul_seq_item      exp_mul;
 
         bit [31:0] sign_extended_imm;
         bit [31:0] rs1_value;
@@ -166,8 +169,18 @@ class predictor extends uvm_component;
                 res = item.addr + {data.u_type.imm_31_12, 12'b0};
         end
         else if (group == MULDIV) begin
-            if (op == MUL) res = rs1_value * rs2_value;
-            else res = 32'b0;
+            res = predict_mul(op, rs1_value, rs2_value); 
+            exp_mul            = mul_seq_item::type_id::create("exp_mul"); 
+            exp_mul.instr      = data;                                       
+            exp_mul.op         = op;                                         
+            exp_mul.rd         = rd;                                         
+            exp_mul.pc         = item.addr;                                  
+            exp_mul.rs1_val    = rs1_value;                                  
+            exp_mul.rs2_val    = rs2_value;                                  
+            exp_mul.result     = res;                                        
+            exp_mul.wb_we      = 1'b1;                                       
+            exp_mul.wb_waddr   = {1'b0, rd};                                 
+            mul_ap.write(exp_mul);  
         end
         else if (group == JUMP) begin
             res = item.addr + 4; // Return address
@@ -196,6 +209,77 @@ class predictor extends uvm_component;
 
         shadow_reg_file[0] = 32'b0;
     endfunction
+
+    virtual function logic [31:0] predict_mul(instr_e op, logic [31:0] rs1_val, logic [31:0] rs2_val); 
+        case (op) 
+            MUL   : return exp_mul   (rs1_val, rs2_val); 
+            MULH  : return exp_mulh  (rs1_val, rs2_val); 
+            MULHSU: return exp_mulhsu(rs1_val, rs2_val); 
+            MULHU : return exp_mulhu (rs1_val, rs2_val); 
+            DIV   : return exp_div   (rs1_val, rs2_val); 
+            DIVU  : return exp_divu  (rs1_val, rs2_val); 
+            REM   : return exp_rem   (rs1_val, rs2_val); 
+            REMU  : return exp_remu  (rs1_val, rs2_val); 
+            default: begin 
+                `uvm_error("PRED_MUL", $sformatf("predict_mul() called with non-RV32M op %s", op.name())) 
+                return 'x; 
+            end 
+        endcase 
+    endfunction 
+
+    // MUL: low 32 bits of rs1 * rs2 
+    function logic [31:0] exp_mul(logic [31:0] a, logic [31:0] b); 
+        logic [63:0] p; 
+        p = longint'($signed(a)) * longint'($signed(b)); 
+        return p[31:0]; 
+    endfunction 
+
+    // MULH: high 32 bits of signed * signed 
+    function logic [31:0] exp_mulh(logic [31:0] a, logic [31:0] b); 
+        logic [63:0] p; 
+        p = longint'($signed(a)) * longint'($signed(b)); 
+        return p[63:32]; 
+    endfunction 
+
+    // MULHSU: high 32 bits of signed rs1 * unsigned rs2 
+    function logic [31:0] exp_mulhsu(logic [31:0] a, logic [31:0] b); 
+        logic [63:0] p; 
+        p = longint'($signed(a)) * longint'({32'b0, b}); 
+        return p[63:32]; 
+    endfunction 
+
+    // MULHU: high 32 bits of unsigned * unsigned 
+    function logic [31:0] exp_mulhu(logic [31:0] a, logic [31:0] b); 
+        logic [63:0] p; 
+        p = {32'b0, a} * {32'b0, b}; 
+        return p[63:32]; 
+    endfunction 
+
+    // DIV: signed; /0 -> -1, overflow (-2^31 / -1) -> -2^31 
+    function logic [31:0] exp_div(logic [31:0] a, logic [31:0] b); 
+        if (b == 32'b0)                               return 32'hFFFF_FFFF; 
+        if (a == 32'h8000_0000 && b == 32'hFFFF_FFFF) return 32'h8000_0000; 
+        return $signed(a) / $signed(b); 
+    endfunction 
+
+    // DIVU: unsigned; /0 -> 2^32-1 
+    function logic [31:0] exp_divu(logic [31:0] a, logic [31:0] b); 
+        if (b == 32'b0) return 32'hFFFF_FFFF; 
+        return a / b; 
+    endfunction 
+
+    // REM: signed; %0 -> rs1, overflow -> 0 
+    function logic [31:0] exp_rem(logic [31:0] a, logic [31:0] b); 
+        if (b == 32'b0)                               return a; 
+        if (a == 32'h8000_0000 && b == 32'hFFFF_FFFF) return 32'b0; 
+        return $signed(a) % $signed(b); 
+    endfunction 
+
+    // REMU: unsigned; %0 -> rs1 
+    function logic [31:0] exp_remu(logic [31:0] a, logic [31:0] b); 
+        if (b == 32'b0) return a; 
+        return a % b; 
+    endfunction 
 
     // Reset handler
     virtual function void write_rst(reset_item rst_item);
