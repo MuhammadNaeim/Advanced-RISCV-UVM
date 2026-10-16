@@ -13,6 +13,9 @@ class predictor extends uvm_component;
     uvm_analysis_port#(data_seq_item)     data_ap;
     uvm_analysis_port#(reg_file_seq_item) rf_ap;
 
+    uvm_analysis_imp_alu#(alu_seq_item,predictor) alu_imp;
+    uvm_analysis_port#(alu_seq_item) alu_ap;
+
     shadow_data_memory shadow_data_mem;
 
     // Model State
@@ -30,10 +33,7 @@ class predictor extends uvm_component;
     virtual function automatic void build_phase(uvm_phase phase);
         super.build_phase(phase);
         instr_imp = new("instr_imp", this);
-        data_ap   = new("data_ap",   this);
-        rf_ap     = new("rf_ap",     this);
-        mul_ap    = new("mul_ap",    this);
-        rst_imp   = new("rst_imp",   this);
+        rst_imp   = new("rst_imp", this);
 
         shadow_data_mem = new();
     endfunction
