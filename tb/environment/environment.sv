@@ -16,7 +16,12 @@ class environment extends uvm_env;
 	mul_scoreboard     mul_scb;
 	virtual alu_mul_if mul_vif;
 
-	// virtual sequencer
+	alu_agent alu_agt;
+    alu_agent_config alu_cfg;
+    alu_scoreboard alu_scb;
+    virtual alu_if alu_vif;
+
+    // virtual sequencer
 	virtual_sequencer vsqr;
 
 	function new(string name = "environment", uvm_component parent=null);
@@ -43,6 +48,14 @@ class environment extends uvm_env;
 		uvm_config_db#(mul_agent_config)::set(this, "mul_agt", "mul_cfg", mul_cfg); 
 		mul_agt = mul_agent::type_id::create("mul_agt", this);       
 		mul_scb = mul_scoreboard::type_id::create("mul_scb", this); 
+
+        if(!uvm_config_db#(virtual alu_if)::get(this,"","alu_vif",alu_vif))
+            `uvm_fatal("ALU_VIF","Missing alu_vif: compile and instantiate alu_bind")
+        alu_cfg=alu_agent_config::type_id::create("alu_cfg");
+        alu_cfg.set_vif(alu_vif); alu_cfg.set_mode(UVM_PASSIVE);
+        uvm_config_db#(alu_agent_config)::set(this,"alu_agt","alu_cfg",alu_cfg);
+        alu_agt=alu_agent::type_id::create("alu_agt",this);
+        alu_scb=alu_scoreboard::type_id::create("alu_scb",this);
 
 		vsqr = virtual_sequencer::type_id::create("vsqr", this);
 	endfunction : build_phase
@@ -72,6 +85,12 @@ class environment extends uvm_env;
 		mul_agt.mon_ap.connect(cov.mul_exp);        
 		mul_agt.mon_ap.connect(scb.mul_act_exp);    
 		pdt.mul_ap.connect(scb.mul_exp_exp);  
+
+        alu_agt.mon_ap.connect(pdt.alu_imp);
+        pdt.alu_ap.connect(alu_scb.alu_exp_exp);
+        alu_agt.mon_ap.connect(alu_scb.alu_act_exp);
+        alu_agt.mon_ap.connect(cov.alu_exp);
+        rst_agt.rst_ap.connect(alu_scb.rst_imp);
 
 		// connect virtual sequencer to agent sequencers
 		vsqr.instr_sqr = instr_agt.sqr;

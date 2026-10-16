@@ -1,5 +1,6 @@
 `include "test_pkg.sv"
 `include "alu_mul_bind.sv"
+`include "alu_bind.sv"
 
 import uvm_pkg::*;
 import shared_pkg::*;
@@ -18,6 +19,7 @@ module top;
 	reset_if         rst_if(clk);
 	debug_if         dbg_if(clk);
 	alu_mul_bind     mul_bind ();
+    alu_bind         alu_bind_inst();
 
 	// dut instance
 	cv32e40p_top #(
@@ -65,8 +67,8 @@ module top;
 
 	     // Interrupt interface
 	    .irq_i                    (dbg_if.irq_i),
-	    .irq_ack_o                (dbg_if.irq_id_o),
-	    .irq_id_o                 (dbg_if.irq_ack_o),
+	    .irq_ack_o                (dbg_if.irq_ack_o),
+	    .irq_id_o                 (dbg_if.irq_id_o),
 
 	    // Debug interface
 	    .debug_req_i              (dbg_if.debug_req_i),
@@ -93,6 +95,7 @@ module top;
 		uvm_config_db#(virtual reset_if)::set(null, "uvm_test_top", "rst_vif", rst_if);
 		uvm_config_db#(virtual debug_if)::set(null, "uvm_test_top", "dbg_vif", dbg_if);
 
+        #1ps; // Allow passive bind interfaces to publish config_db handles.
 		fork
 			reset();
 			run_test("test_random");

@@ -1,6 +1,7 @@
 import instruction_coverage_pkg::*;
 import data_coverage_pkg::*;
 import mul_coverage_pkg::*;
+import alu_coverage_pkg::*;
 
 class coverage_collector extends uvm_component;
     `uvm_component_utils(coverage_collector)
@@ -14,6 +15,11 @@ class coverage_collector extends uvm_component;
     uvm_tlm_analysis_fifo#(instruction_seq_item) instr_fifo;
     uvm_tlm_analysis_fifo#(data_seq_item)         data_fifo;
     uvm_tlm_analysis_fifo#(mul_seq_item)          mul_fifo;
+
+    uvm_analysis_export#(alu_seq_item) alu_exp;
+    uvm_tlm_analysis_fifo#(alu_seq_item) alu_fifo;
+    alu_covgp alu_cg;
+    int unsigned alu_sampled;
 
     // Event to handle the reset interruption
     uvm_analysis_imp#(reset_item, coverage_collector) rst_imp;
@@ -32,6 +38,7 @@ class coverage_collector extends uvm_component;
         instr_cg = new();
         data_cg  = new();
         mul_cg   = new();
+        alu_cg = new();
     endfunction : new
 
     virtual function void build_phase(uvm_phase phase);
@@ -45,6 +52,8 @@ class coverage_collector extends uvm_component;
         data_fifo  = new("data_fifo", this);
         mul_fifo   = new("mul_fifo", this);
 
+        alu_exp=new("alu_exp",this);
+        alu_fifo=new("alu_fifo",this);
         rst_imp   = new("rst_imp", this);
         rst_event = new("rst_event");
 
@@ -55,6 +64,7 @@ class coverage_collector extends uvm_component;
         instr_exp.connect(instr_fifo.analysis_export);
         data_exp.connect(data_fifo.analysis_export);
         mul_exp.connect(mul_fifo.analysis_export);
+        alu_exp.connect(alu_fifo.analysis_export);
     endfunction
 
     virtual task run_phase(uvm_phase phase);
@@ -66,6 +76,7 @@ class coverage_collector extends uvm_component;
                     instr_sample();
                      data_sample();
                     mul_sample();
+                    alu_sample();
                 join
                 begin
                     rst_event.wait_trigger();
@@ -73,6 +84,7 @@ class coverage_collector extends uvm_component;
                     instr_fifo.flush();
                     data_fifo.flush();
                     mul_fifo.flush();
+                    alu_fifo.flush();
 
                     `uvm_info("COV_RST", "Coverage FIFOs flushed and state cleared due to reset", UVM_HIGH)
                 end
@@ -160,8 +172,23 @@ class coverage_collector extends uvm_component;
         end                                                        
     endtask : mul_sample     
                 
+    protected task alu_sample();
+        alu_seq_item item;
+        logic [31:0] b;
+        forever begin
+            alu_fifo.get(item);
+            if(in_reset) continue;
+            if($isunknown(item.result)) continue;
+            b=(item.instr.raw[6:0]==7'h13) ?
+                {{20{item.instr.raw[31]}},item.instr.raw[31:20]} : item.rs2_val;
+            alu_sampled++;
+            alu_cg.sample(item.op,item.rs1_val,b,item.result,item.cmp_result,item.instr.r_type.rd);
+        end
+    endtask
+
     virtual function void report_phase(uvm_phase phase);           
-        super.report_phase(phase);                                 
+        super.report_phase(phase);
+        `uvm_info("ALU_COV",$sformatf("Sampled=%0d coverage=%0.2f%%",alu_sampled,alu_cg.get_inst_coverage()),UVM_LOW)                                 
         `uvm_info("MUL_COV", $sformatf("MUL_NO_COVERGROUP defined: covergroup disabled, %0d items sampled", mul_sampled), UVM_NONE) 
     endfunction : report_phase  
 
@@ -169,6 +196,7 @@ class coverage_collector extends uvm_component;
         instr_fifo.flush();
         data_fifo.flush();
         mul_fifo.flush();
+                    alu_fifo.flush();
 
         if (rst_item.reset_state == 1'b0) begin
             rst_event.trigger();

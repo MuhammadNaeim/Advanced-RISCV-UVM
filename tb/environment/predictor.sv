@@ -1,6 +1,7 @@
 `uvm_analysis_imp_decl(_instr)
 `uvm_analysis_imp_decl(_rst)
 `uvm_analysis_imp_decl(_mul)
+`uvm_analysis_imp_decl(_alu)
 
 class predictor extends uvm_component;
     `uvm_component_utils(predictor)
@@ -13,6 +14,9 @@ class predictor extends uvm_component;
     // Analysis port to scoreboard
     uvm_analysis_port#(data_seq_item) data_ap;
     uvm_analysis_port#(mul_seq_item)  mul_ap;
+
+    uvm_analysis_imp_alu#(alu_seq_item,predictor) alu_imp;
+    uvm_analysis_port#(alu_seq_item) alu_ap;
 
     shadow_data_memory shadow_data_mem;
 
@@ -34,7 +38,9 @@ class predictor extends uvm_component;
         data_ap   = new("data_ap", this);
         rst_imp   = new("rst_imp", this);
         mul_imp   = new("mul_imp", this);
-        mul_ap    = new("mul_ap", this); 
+        mul_ap    = new("mul_ap", this);
+        alu_imp = new("alu_imp",this);
+        alu_ap = new("alu_ap",this); 
 
         shadow_data_mem = new();
     endfunction
@@ -107,6 +113,25 @@ class predictor extends uvm_component;
             in_reset = 1'b0;
         end
     endfunction
+    virtual function void write_alu(alu_seq_item item);
+        alu_seq_item exp_item;
+        if(in_reset) return;
+        if(!$cast(exp_item,item.clone())) `uvm_fatal("ALU_COPY","Clone failed")
+        if(!alu_model_pkg::predict_alu(item.op,item.instr.raw,item.pc,
+            item.rs1_val,item.rs2_val,exp_item.result,exp_item.jump_target,exp_item.cmp_result)) begin
+            `uvm_error("PRED_ALU","Unsupported instruction or unknown relevant operand")
+            exp_item.result='x;
+            exp_item.prediction_valid=0;
+        end
+        exp_item.wb_we=!alu_model_pkg::is_branch(item.op);
+        exp_item.wb_waddr={1'b0,item.instr.r_type.rd};
+        exp_item.wb_data=exp_item.result;
+        alu_ap.write(exp_item);
+        if(exp_item.wb_we && item.instr.r_type.rd!=0)
+            shadow_reg_file[item.instr.r_type.rd]=exp_item.result;
+        shadow_reg_file[0]=0;
+    endfunction
+
     //mul----------------------------------------------------------------------------------------------------------------
     virtual function void write_mul(mul_seq_item item);
         mul_seq_item exp_item;
