@@ -1,21 +1,21 @@
-class mul_agent_config extends agent_config_base;
-    `uvm_object_utils(mul_agent_config)
+class mul_agent_config extends agent_config_base; 
+    `uvm_object_utils(mul_agent_config) 
 
-    local virtual alu_mul_if vif;
+    local virtual alu_mul_if vif; 
 
-    function new (string name = "mul_agent_config");
-        super.new (name);
+    function new (string name = "mul_agent_config"); 
+        super.new (name); 
         mode = UVM_PASSIVE; 
-    endfunction
+    endfunction 
 
-    virtual function void set_vif(virtual alu_mul_if value);
-        if(vif == null)
-            vif = value;
-        else
-            `uvm_fatal("ALGORITHM_ISSUE", "Trying to set the virtual interface more than once")
-    endfunction
-    virtual function virtual alu_mul_if get_vif();
-        return vif;
-    endfunction
+    virtual function void set_vif(virtual alu_mul_if value); 
+        if(vif == null) 
+            vif = value; 
+        else 
+            `uvm_fatal("ALGORITHM_ISSUE", "Trying to set the virtual interface more than once") 
+    endfunction 
+    virtual function virtual alu_mul_if get_vif(); 
+        return vif; 
+    endfunction 
 
-endclass : mul_agent_config
+endclass : mul_agent_config 

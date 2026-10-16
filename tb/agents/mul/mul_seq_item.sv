@@ -1,9 +1,10 @@
 class mul_seq_item extends uvm_sequence_item;
     `uvm_object_utils(mul_seq_item)
 
-    instr_t      instr;   
+    instr_t      instr;     
     instr_e      op;        
     logic [4:0]  rd;        
+    logic [31:0] pc;        
 
     logic [31:0] rs1_val;
     logic [31:0] rs2_val;
@@ -16,11 +17,13 @@ class mul_seq_item extends uvm_sequence_item;
         super.new(name);
     endfunction : new
 
+    one-line print used in all messages
     virtual function string convert2string();
         return $sformatf("%-6s rd=x%0d rs1_val=0x%08h rs2_val=0x%08h result=0x%08h (instr=0x%08h we=%0b waddr=%0d)",
                          op.name(), rd, rs1_val, rs2_val, result, instr.raw, wb_we, wb_waddr);
     endfunction : convert2string
 
+    field copy (used by clone() in the predictor)
     virtual function void do_copy(uvm_object rhs);
         mul_seq_item rhs_;
         if (!$cast(rhs_, rhs))
@@ -29,6 +32,7 @@ class mul_seq_item extends uvm_sequence_item;
         instr    = rhs_.instr;
         op       = rhs_.op;
         rd       = rhs_.rd;
+        pc       = rhs_.pc;
         rs1_val  = rhs_.rs1_val;
         rs2_val  = rhs_.rs2_val;
         result   = rhs_.result;
@@ -36,11 +40,13 @@ class mul_seq_item extends uvm_sequence_item;
         wb_waddr = rhs_.wb_waddr;
     endfunction : do_copy
 
+    field compare with "===" so X/Z never counts as a match
     virtual function bit do_compare(uvm_object rhs, uvm_comparer comparer);
         mul_seq_item rhs_;
         if (!$cast(rhs_, rhs)) return 0;
         return super.do_compare(rhs, comparer) &&
                (instr.raw === rhs_.instr.raw)  &&
+               (pc        === rhs_.pc)         &&
                (rs1_val   === rhs_.rs1_val)    &&
                (rs2_val   === rhs_.rs2_val)    &&
                (result    === rhs_.result)     &&
