@@ -71,7 +71,7 @@ class scoreboard extends uvm_scoreboard;
                         end
                         else begin
                             error++;
-                            `uvm_error("DATA_SCB_FAIL", $sformatf("Mismatch on %0s: \nExpected C: %s \nActual C: %s", data_act_item.get_full_name(), data_exp_item.convert2string(), data_act_item.convert2string()))
+                            `uvm_error("DATA_SCB_FAIL", $sformatf("Mismatch on %0s: \nExpected C: %0s \nActual C: %s", data_act_item.get_full_name(), data_exp_item.convert2string(), data_act_item.convert2string()))
                         end
                     end
                     // begin

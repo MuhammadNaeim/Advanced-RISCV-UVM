@@ -93,7 +93,7 @@ module top;
 
 		fork
 			reset();
-			run_test("test_random");
+			run_test("test_corner");
 		join
 
 	end
