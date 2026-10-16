@@ -26,14 +26,14 @@ package test_pkg;
 
 	`include "virtual_seq_base.sv"
 	`include "virtual_seq_random.sv"
-	// `include "virtual_seq_corner.sv"
+	`include "virtual_seq_corner.sv"
 	// `include "virtual_seq_stress.sv"
 
 	`include "environment.sv"
 
 	`include "test_base.sv"
 	`include "test_random.sv"
-	// `include "test_corner.sv"
+	`include "test_corner.sv"
 	// `include "test_error.sv"
 	// `include "test_stress.sv"
 

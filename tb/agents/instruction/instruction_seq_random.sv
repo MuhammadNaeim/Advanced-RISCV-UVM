@@ -15,7 +15,7 @@ class instruction_seq_random extends uvm_sequence#(instruction_seq_item);
 			instruction_seq_item item = instruction_seq_item::type_id::create("item");
 			start_item(item);
 
-			if (!item.randomize() /*with {group inside {LOAD,STORE}; data.s_type.rs2 == 4;}op == LW;}*/)
+			if (!item.randomize()/* with {group inside {LOAD,STORE};} data.s_type.rs2 == 4;}op == LW;}*/)
 				`uvm_fatal("RANDOMIZE_FAIL", "Failed to randomize item in instruction_seq_random")
 			finish_item(item);
 

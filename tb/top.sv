@@ -127,7 +127,7 @@ module top;
         #1ps; // Allow passive bind interfaces to publish config_db handles.
 		fork
 			reset();
-			run_test("test_random");
+			run_test("test_corner");
 		join
 
 	end

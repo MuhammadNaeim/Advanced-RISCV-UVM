@@ -12,6 +12,7 @@ package instruction_pkg;
 	// `include "instruction_error_item.sv"
 
 	`include "instruction_seq_random.sv"
+	`include "instruction_seq_lsu_corner.sv"
 
 	`include "instruction_agent_config.sv"
 

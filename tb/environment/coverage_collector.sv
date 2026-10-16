@@ -27,6 +27,7 @@ class coverage_collector extends uvm_component;
     // Event to handle the reset interruption
     uvm_analysis_imp#(reset_item, coverage_collector) rst_imp;
     uvm_event rst_event;
+    bit in_reset = 0;
 
     // coverage group instance
     instruction_covgp instr_cg;
@@ -35,8 +36,6 @@ class coverage_collector extends uvm_component;
     mul_covgp         mul_cg;
 
     int unsigned      mul_sampled;
-
-    bit in_reset = 0;
 
     function new(string name = "coverage_collector", uvm_component parent=null);
         super.new(name, parent);
@@ -129,10 +128,10 @@ class coverage_collector extends uvm_component;
           op       = decode_instr(inst);
           group_op = classify_group(op);
 
-          rd_used   = has_rd(op);
-          rs1_used  = has_rs1(op);
-          rs2_used  = has_rs2(op);
-          imm_used  = has_imm(op);
+          rd_used    = has_rd(op);
+          rs1_used   = has_rs1(op);
+          rs2_used   = has_rs2(op);
+          imm_used   = has_imm(op);
           shamt_used = has_shamt(op);
 
           imm   = get_imm_value(inst, op);

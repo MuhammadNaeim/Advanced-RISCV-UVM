@@ -103,12 +103,61 @@ package data_coverage_pkg;
             bins all_ones    = {8'hFF};
             bins other       = default;
         }
+        x_direction_be : cross cp_direction, cp_byte_enable;
+        x_offset_be : cross cp_addr_offset, cp_byte_enable {
 
-        x_direction_be          : cross cp_direction,   cp_byte_enable;
-        x_offset_be             : cross cp_addr_offset, cp_byte_enable;
-        x_write_be_data_pattern : cross cp_byte_enable, cp_wdata_pattern iff (we == 1);
-        x_read_be_data_pattern  : cross cp_byte_enable, cp_rdata_pattern iff (we == 0);
+            // Offset 0 only byte lane 0, halfword 01,
+            ignore_bins offset0_invalid =
+                binsof(cp_addr_offset.offset_0) &&
+                (
+                    binsof(cp_byte_enable.byte_lane_1) ||
+                    binsof(cp_byte_enable.byte_lane_2) ||
+                    binsof(cp_byte_enable.byte_lane_3) ||
+                    binsof(cp_byte_enable.halfword_lanes_12) ||
+                    binsof(cp_byte_enable.halfword_lanes_23)
+                );
 
+            // Offset 1 only byte lane 1 and halfword 12.
+            ignore_bins offset1_invalid =
+                binsof(cp_addr_offset.offset_1) &&
+                (
+                    binsof(cp_byte_enable.byte_lane_0) ||
+                    binsof(cp_byte_enable.byte_lane_2) ||
+                    binsof(cp_byte_enable.byte_lane_3) ||
+                    binsof(cp_byte_enable.halfword_lanes_01) ||
+                    binsof(cp_byte_enable.halfword_lanes_23) ||
+                    binsof(cp_byte_enable.full_word)
+                );
+
+            // Offset 2 only byte lane 2 and halfword 23.
+            ignore_bins offset2_invalid =
+                binsof(cp_addr_offset.offset_2) &&
+                (
+                    binsof(cp_byte_enable.byte_lane_0) ||
+                    binsof(cp_byte_enable.byte_lane_1) ||
+                    binsof(cp_byte_enable.byte_lane_3) ||
+                    binsof(cp_byte_enable.halfword_lanes_01) ||
+                    binsof(cp_byte_enable.halfword_lanes_12) ||
+                    binsof(cp_byte_enable.full_word)
+                );
+
+            // Offset 3 only byte lane 3 is legal.
+            ignore_bins offset3_invalid =
+                binsof(cp_addr_offset.offset_3) &&
+                (
+                    binsof(cp_byte_enable.byte_lane_0) ||
+                    binsof(cp_byte_enable.byte_lane_1) ||
+                    binsof(cp_byte_enable.byte_lane_2) ||
+                    binsof(cp_byte_enable.halfword_lanes_01) ||
+                    binsof(cp_byte_enable.halfword_lanes_12) ||
+                    binsof(cp_byte_enable.halfword_lanes_23) ||
+                    binsof(cp_byte_enable.full_word)
+                );
+        }
+        x_write_be_data_pattern :
+            cross cp_byte_enable, cp_wdata_pattern iff (we == 1);
+        x_read_be_data_pattern :
+            cross cp_byte_enable, cp_rdata_pattern iff (we == 0);
     endgroup : data_covgp
 
 endpackage : data_coverage_pkg
