@@ -1,0 +1,169 @@
+<mxfile host="Electron" modified="2026-09-28T21:00:00.000Z" agent="Antigravity" etag="uvm_env_reg_file" version="21.0.0" type="device">
+  <diagram id="uvm_tb_diagram" name="UVM Environment Architecture">
+    <mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <!-- Top Container: reg_file_tb_top -->
+        <mxCell id="tb_top" value="&lt;b&gt;reg_file_tb_top&lt;/b&gt; (SystemVerilog Testbench Top Module)" style="swimlane;whiteSpace=wrap;html=1;fillColor=#f8f9fa;strokeColor=#343a40;strokeWidth=2;fontColor=#212529;fontSize=14;startSize=30;horizontal=1;collapsible=0;" vertex="1" parent="1">
+          <mxGeometry x="40" y="40" width="1080" height="740" as="geometry" />
+        </mxCell>
+
+        <!-- Clock & Reset Generator -->
+        <mxCell id="clk_gen" value="&lt;b&gt;Clock &amp;amp; Reset Generator&lt;/b&gt;&lt;br&gt;clk: 100MHz (10ns period)&lt;br&gt;rst_n: active low reset" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e9ecef;strokeColor=#495057;fontColor=#212529;fontSize=11;" vertex="1" parent="tb_top">
+          <mxGeometry x="40" y="50" width="200" height="60" as="geometry" />
+        </mxCell>
+
+        <!-- UVM Test & Sequences Box -->
+        <mxCell id="test_seq_box" value="&lt;b&gt;UVM Test Tier&lt;/b&gt; (reg_file_full_test)" style="swimlane;whiteSpace=wrap;html=1;fillColor=#f3e5f5;strokeColor=#7b1fa2;strokeWidth=2;fontColor=#4a148c;fontSize=12;startSize=26;collapsible=0;" vertex="1" parent="tb_top">
+          <mxGeometry x="40" y="130" width="220" height="150" as="geometry" />
+        </mxCell>
+
+        <mxCell id="seq_node" value="&lt;b&gt;reg_file_full_seq&lt;/b&gt;&lt;br&gt;&lt;i&gt;sub-sequences:&lt;/i&gt;&lt;br&gt;• reset_seq&lt;br&gt;• write_read_seq&lt;br&gt;• r0_immutable_seq&lt;br&gt;• dual_write_prio_seq&lt;br&gt;• read_during_write_seq&lt;br&gt;• random_seq" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1bee7;strokeColor=#8e24aa;fontColor=#4a148c;fontSize=10;align=left;spacingLeft=8;" vertex="1" parent="test_seq_box">
+          <mxGeometry x="15" y="32" width="190" height="108" as="geometry" />
+        </mxCell>
+
+        <!-- UVM Environment Container -->
+        <mxCell id="env_box" value="&lt;b&gt;reg_file_env&lt;/b&gt; (UVM Environment)" style="swimlane;whiteSpace=wrap;html=1;fillColor=#e3f2fd;strokeColor=#1565c0;strokeWidth=2;fontColor=#0d47a1;fontSize=13;startSize=28;collapsible=0;" vertex="1" parent="tb_top">
+          <mxGeometry x="40" y="300" width="500" height="410" as="geometry" />
+        </mxCell>
+
+        <!-- UVM Agent Container -->
+        <mxCell id="agent_box" value="&lt;b&gt;reg_file_agent&lt;/b&gt; (UVM Active Agent)" style="swimlane;whiteSpace=wrap;html=1;fillColor=#e8f5e9;strokeColor=#2e7d32;strokeWidth=2;fontColor=#1b5e20;fontSize=12;startSize=24;collapsible=0;" vertex="1" parent="env_box">
+          <mxGeometry x="20" y="40" width="460" height="200" as="geometry" />
+        </mxCell>
+
+        <!-- Sequencer -->
+        <mxCell id="sqr" value="&lt;b&gt;reg_file_sequencer&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size: 10px;&quot;&gt;uvm_sequencer #(reg_file_seq_item)&lt;/span&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#a5d6a7;strokeColor=#388e3c;fontColor=#1b5e20;fontSize=11;" vertex="1" parent="agent_box">
+          <mxGeometry x="15" y="40" width="200" height="50" as="geometry" />
+        </mxCell>
+
+        <!-- Driver -->
+        <mxCell id="drv" value="&lt;b&gt;reg_file_driver&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size: 10px;&quot;&gt;Drives cb_drv signals&lt;br&gt;virtual reg_file_if #(6, 32)&lt;/span&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#80cbc4;strokeColor=#00796b;fontColor=#004d40;fontSize=11;" vertex="1" parent="agent_box">
+          <mxGeometry x="15" y="125" width="200" height="60" as="geometry" />
+        </mxCell>
+
+        <!-- Monitor -->
+        <mxCell id="mon" value="&lt;b&gt;reg_file_monitor&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size: 10px;&quot;&gt;Samples cb_mon signals&lt;br&gt;virtual reg_file_if #(6, 32)&lt;br&gt;&lt;b&gt;ap:&lt;/b&gt; uvm_analysis_port&lt;/span&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe0b2;strokeColor=#f57c00;fontColor=#e65100;fontSize=11;" vertex="1" parent="agent_box">
+          <mxGeometry x="245" y="65" width="200" height="120" as="geometry" />
+        </mxCell>
+
+        <!-- Scoreboard -->
+        <mxCell id="sb" value="&lt;b&gt;reg_file_scoreboard&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size: 10px;&quot;&gt;• Reference Model (32 x 32-bit registers)&lt;br&gt;• Check-Before-Update Golden Logic&lt;br&gt;• Log file writer (scoreboard_log.txt)&lt;br&gt;&lt;b&gt;analysis_export&lt;/b&gt;&lt;/span&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffcdd2;strokeColor=#d32f2f;fontColor=#b71c1c;fontSize=11;align=center;" vertex="1" parent="env_box">
+          <mxGeometry x="245" y="260" width="235" height="130" as="geometry" />
+        </mxCell>
+
+        <!-- Coverage -->
+        <mxCell id="cov" value="&lt;b&gt;reg_file_coverage&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size: 10px;&quot;&gt;uvm_subscriber #(reg_file_seq_item)&lt;br&gt;&lt;i&gt;6 Covergroups:&lt;/i&gt;&lt;br&gt;• cg_read_addrs&lt;br&gt;• cg_write_addrs&lt;br&gt;• cg_write_data&lt;br&gt;• cg_write_enable&lt;br&gt;• cg_simultaneous_read_write&lt;br&gt;• cg_dual_write_same_addr&lt;/span&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#b2ebf2;strokeColor=#0097a7;fontColor=#006064;fontSize=10;align=left;spacingLeft=6;" vertex="1" parent="env_box">
+          <mxGeometry x="20" y="260" width="205" height="130" as="geometry" />
+        </mxCell>
+
+        <!-- Interface Box -->
+        <mxCell id="vif_box" value="&lt;b&gt;reg_file_if&lt;/b&gt;&lt;br&gt;(SystemVerilog Interface)&lt;br&gt;&lt;span style=&quot;font-size: 10px;&quot;&gt;ADDR_WIDTH = 6&lt;br&gt;DATA_WIDTH = 32&lt;/span&gt;" style="swimlane;whiteSpace=wrap;html=1;fillColor=#ede7f6;strokeColor=#512da8;strokeWidth=2;fontColor=#311b92;fontSize=12;startSize=55;collapsible=0;" vertex="1" parent="tb_top">
+          <mxGeometry x="570" y="300" width="180" height="410" as="geometry" />
+        </mxCell>
+
+        <mxCell id="vif_signals" value="&lt;b&gt;Control &amp;amp; Write Signals:&lt;/b&gt;&lt;br&gt;• rst_n, clk&lt;br&gt;• waddr_a_i[5:0], wdata_a_i, we_a_i&lt;br&gt;• waddr_b_i[5:0], wdata_b_i, we_b_i&lt;br&gt;&lt;br&gt;&lt;b&gt;Read Signals:&lt;/b&gt;&lt;br&gt;• raddr_a/b/c_i[5:0]&lt;br&gt;• rdata_a/b/c_o[31:0]&lt;br&gt;&lt;br&gt;&lt;b&gt;SVA Assertions:&lt;/b&gt;&lt;br&gt;• assert_r0_zero_read_a/b/c&lt;br&gt;• assert_no_unknown_write_en&lt;br&gt;• assert_no_unknown_write_payload&lt;br&gt;• assert_write_read_next_cycle&lt;br&gt;• assert_dual_write_priority" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=top;whiteSpace=wrap;rounded=0;fontSize=10;fontColor=#311b92;" vertex="1" parent="vif_box">
+          <mxGeometry x="10" y="60" width="160" height="340" as="geometry" />
+        </mxCell>
+
+        <!-- DUT Container -->
+        <mxCell id="dut_box" value="&lt;b&gt;DUT: cv32e40p_register_file_ff&lt;/b&gt;&lt;br&gt;(Flip-Flop Based RISC-V Register File)" style="swimlane;whiteSpace=wrap;html=1;fillColor=#e0f2f1;strokeColor=#00695c;strokeWidth=2;fontColor=#004d40;fontSize=13;startSize=45;collapsible=0;" vertex="1" parent="tb_top">
+          <mxGeometry x="780" y="300" width="260" height="410" as="geometry" />
+        </mxCell>
+
+        <mxCell id="dut_details" value="&lt;b&gt;Parameters:&lt;/b&gt;&lt;br&gt;• ADDR_WIDTH = 6&lt;br&gt;• DATA_WIDTH = 32&lt;br&gt;• FPU = 0, ZFINX = 0&lt;br&gt;• NUM_WORDS = 32&lt;br&gt;&lt;br&gt;&lt;b&gt;Architecture Features:&lt;/b&gt;&lt;br&gt;• 3 Combinational Read Ports (A, B, C)&lt;br&gt;• 2 Sequential Write Ports (A, B)&lt;br&gt;• Port B Higher Priority than Port A&lt;br&gt;• R0 (x0) Hardwired to 0x00000000&lt;br&gt;• Int Registers: mem[1..31]&lt;br&gt;• raddr_a_i[5] selects FP bank if FPU=1" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=top;whiteSpace=wrap;rounded=0;fontSize=10;fontColor=#004d40;" vertex="1" parent="dut_box">
+          <mxGeometry x="15" y="55" width="230" height="340" as="geometry" />
+        </mxCell>
+
+        <!-- EDGES / CONNECTIONS -->
+
+        <!-- Seq -> Sqr (TLM uvm_do) -->
+        <mxCell id="edge_seq_sqr" value="reg_file_seq_item" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#8e24aa;strokeWidth=2;fontColor=#4a148c;fontSize=10;" edge="1" parent="tb_top" source="test_seq_box" target="agent_box">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="150" y="310" />
+              <mxPoint x="150" y="310" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- Sqr -> Drv (seq_item_port) -->
+        <mxCell id="edge_sqr_drv" value="get_next_item() / item_done()" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#2e7d32;strokeWidth=2;fontColor=#1b5e20;fontSize=10;" edge="1" parent="agent_box" source="sqr" target="drv">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Drv -> VIF (cb_drv) -->
+        <mxCell id="edge_drv_vif" value="Drives Write &amp;amp; Read Addr/Data&lt;br&gt;(cb_drv)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#00796b;strokeWidth=2;fontColor=#004d40;fontSize=10;" edge="1" parent="tb_top" source="agent_box" target="vif_box">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="235" y="475" />
+              <mxPoint x="570" y="475" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- VIF -> DUT (Physical Signals) -->
+        <mxCell id="edge_vif_dut" value="Physical Interface Wires&lt;br&gt;(clk, rst_n, raddr, waddr, wdata, we)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#512da8;strokeWidth=2;fontColor=#311b92;fontSize=10;" edge="1" parent="tb_top" source="vif_box" target="dut_box">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="750" y="470" />
+              <mxPoint x="780" y="470" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- DUT -> VIF (rdata_a/b/c_o) -->
+        <mxCell id="edge_dut_vif" value="rdata_a_o, rdata_b_o, rdata_c_o" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#00695c;strokeWidth=2;fontColor=#004d40;fontSize=10;dashed=1;" edge="1" parent="tb_top" source="dut_box" target="vif_box">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="780" y="530" />
+              <mxPoint x="750" y="530" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- VIF -> Monitor (cb_mon) -->
+        <mxCell id="edge_vif_mon" value="Samples Pins (cb_mon)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#f57c00;strokeWidth=2;fontColor=#e65100;fontSize=10;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="tb_top" source="vif_box" target="mon">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="570" y="425" />
+              <mxPoint x="505" y="425" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- Monitor -> Scoreboard (TLM ap) -->
+        <mxCell id="edge_mon_sb" value="TLM Analysis Port (ap.write)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#d32f2f;strokeWidth=2;fontColor=#b71c1c;fontSize=10;" edge="1" parent="env_box" source="mon" target="sb">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Monitor -> Coverage (TLM ap) -->
+        <mxCell id="edge_mon_cov" value="TLM Analysis Port" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#0097a7;strokeWidth=2;fontColor=#006064;fontSize=10;" edge="1" parent="env_box" source="mon" target="cov">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="345" y="240" />
+              <mxPoint x="122" y="240" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- Clk & Reset -> VIF -->
+        <mxCell id="edge_clk_vif" value="clk, rst_n" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#495057;strokeWidth=2;fontColor=#212529;fontSize=10;" edge="1" parent="tb_top" source="clk_gen" target="vif_box">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="660" y="80" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- uvm_config_db Annotation -->
+        <mxCell id="config_db_note" value="&lt;b&gt;uvm_config_db #(virtual reg_file_if #(6,32))&lt;/b&gt;&lt;br&gt;• &lt;b&gt;set()&lt;/b&gt; in tb_top: &lt;i&gt;uvm_config_db::set(null, &quot;*&quot;, &quot;vif&quot;, dut_if);&lt;/i&gt;&lt;br&gt;• &lt;b&gt;get()&lt;/b&gt; in Driver &amp;amp; Monitor build_phase()" style="shape=note;whiteSpace=wrap;html=1;backgroundOutline=1;darkOpacity=0.05;fillColor=#fff9c4;strokeColor=#fbc02d;fontColor=#f57f17;fontSize=10;align=left;spacingLeft=5;" vertex="1" parent="tb_top">
+          <mxGeometry x="300" y="50" width="340" height="60" as="geometry" />
+        </mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

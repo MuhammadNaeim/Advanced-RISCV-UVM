@@ -90,7 +90,7 @@ package shared_pkg;
 
 
     //----------------------------- functions used ------------------------\\
-    function bit [6:0] get_opcode(instr_e op);
+    function automatic bit [6:0] get_opcode(instr_e op);
         case (op)
             LUI:                                           return 7'b0110111;
             AUIPC:                                         return 7'b0010111;
@@ -105,7 +105,7 @@ package shared_pkg;
         endcase
     endfunction
 
-    function bit [2:0] get_funct3(instr_e o);
+    function automatic bit [2:0] get_funct3(instr_e o);
         case (o)
             BEQ, LB, SB, ADDI, ADD, SUB, MUL, JALR:        return 3'b000;
             BNE, LH, SH, SLLI, SLL, MULH:                  return 3'b001;
@@ -119,7 +119,7 @@ package shared_pkg;
         endcase
     endfunction
 
-    function bit [6:0] get_funct7(instr_e o);
+    function automatic bit [6:0] get_funct7(instr_e o);
         case (o)
             SUB, SRA, SRAI:                                 return 7'b0100000;
             MUL, MULH, MULHSU, MULHU, DIV, DIVU, REM, REMU: return 7'b0000001;
