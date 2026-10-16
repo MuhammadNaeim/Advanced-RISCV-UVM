@@ -7,14 +7,12 @@ class predictor extends uvm_component;
     // Analysis imps
     uvm_analysis_imp_instr#(instruction_seq_item, predictor) instr_imp;
     uvm_analysis_imp_rst  #(reset_item,           predictor) rst_imp;
-    uvm_analysis_port#(mul_seq_item)      mul_ap;
 
     // Analysis ports to scoreboard
     uvm_analysis_port#(data_seq_item)     data_ap;
-    uvm_analysis_port#(reg_file_seq_item) rf_ap;
-
-    uvm_analysis_imp_alu#(alu_seq_item,predictor) alu_imp;
-    uvm_analysis_port#(alu_seq_item) alu_ap;
+    uvm_analysis_port#(reg_file_seq_item)   rf_ap;
+    uvm_analysis_port#(mul_seq_item)       mul_ap;
+    uvm_analysis_port#(alu_seq_item)       alu_ap;
 
     shadow_data_memory shadow_data_mem;
 
