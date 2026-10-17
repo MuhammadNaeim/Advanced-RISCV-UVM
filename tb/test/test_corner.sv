@@ -14,7 +14,7 @@ class test_corner extends test_base;
         `uvm_info("DEBUG", "wait for reset deassert before starting virtual sequence", UVM_NONE)
         `uvm_info("DEBUG", "this is the start of the LSU corner test", UVM_NONE)
         
-        // Launch the LSU corner virtual sequence
+        // risc_load_store_aligned_test
         vseq_corner = virtual_seq_corner::type_id::create("vseq_corner");
         vseq_corner.start(env.vsqr);
 

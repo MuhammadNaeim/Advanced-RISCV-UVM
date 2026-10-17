@@ -23,6 +23,8 @@ endclass : instruction_driver
 
 task instruction_driver::drive_txn(instruction_seq_item item);
 
+	// risc_if_01
+	// risc_if_03
 	// drive from txn-level to pin-level
 	@(vif.drv_cb iff vif.drv_cb.instr_req_o);
 	repeat(item.delay) @(vif.drv_cb);
