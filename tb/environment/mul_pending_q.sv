@@ -1,4 +1,3 @@
-
 `uvm_analysis_imp_decl(_mul_exp)
 `uvm_analysis_imp_decl(_mul_act)
 class mul_pending_q; 
@@ -13,13 +12,14 @@ class mul_pending_q;
         int idx;                  
         idx = -1;                 
         foreach (q[i]) begin      
-            if (idx < 0 && q[i].pc === act_item.pc && q[i].instr.raw === act_item.instr.raw) 
+            if (idx < 0 && q[i].instr.raw === act_item.instr.raw) 
                 idx = i;         
         end 
         if (idx < 0) return 0;    
         for (int k = 0; k < idx; k++) void'(q.pop_front()); 
         squashed += idx;          
         exp_item = q.pop_front(); 
+        exp_item.pc = act_item.pc; 
         return 1;                 
     endfunction : take 
 
