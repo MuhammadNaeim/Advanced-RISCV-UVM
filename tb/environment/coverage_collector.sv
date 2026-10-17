@@ -10,19 +10,16 @@ class coverage_collector extends uvm_component;
     // exports
     uvm_analysis_export#(instruction_seq_item) instr_exp;
     uvm_analysis_export#(data_seq_item)         data_exp;
-    uvm_analysis_export#(reg_file_seq_item)     rf_exp;
-    uvm_analysis_export#(mul_seq_item)          mul_exp;
+    uvm_analysis_export#(reg_file_seq_item)       rf_exp;
+    uvm_analysis_export#(mul_seq_item)           mul_exp;
+    uvm_analysis_export#(alu_seq_item)           alu_exp;
 
     // fifos
     uvm_tlm_analysis_fifo#(instruction_seq_item) instr_fifo;
     uvm_tlm_analysis_fifo#(data_seq_item)         data_fifo;
-    uvm_tlm_analysis_fifo#(reg_file_seq_item)     rf_fifo;
-    uvm_tlm_analysis_fifo#(mul_seq_item)          mul_fifo;
-
-    uvm_analysis_export#(alu_seq_item) alu_exp;
-    uvm_tlm_analysis_fifo#(alu_seq_item) alu_fifo;
-    alu_covgp alu_cg;
-    int unsigned alu_sampled;
+    uvm_tlm_analysis_fifo#(reg_file_seq_item)       rf_fifo;
+    uvm_tlm_analysis_fifo#(mul_seq_item)           mul_fifo;
+    uvm_tlm_analysis_fifo#(alu_seq_item)           alu_fifo;
 
     // Event to handle the reset interruption
     uvm_analysis_imp#(reset_item, coverage_collector) rst_imp;
@@ -32,10 +29,12 @@ class coverage_collector extends uvm_component;
     // coverage group instance
     instruction_covgp instr_cg;
     data_covgp         data_cg;
-    reg_file_covgp    rf_cg;
-    mul_covgp         mul_cg;
+    reg_file_covgp       rf_cg;
+    mul_covgp           mul_cg;
+    alu_covgp           alu_cg;
 
-    int unsigned      mul_sampled;
+    int unsigned mul_sampled;
+    int unsigned alu_sampled;
 
     function new(string name = "coverage_collector", uvm_component parent=null);
         super.new(name, parent);
@@ -53,14 +52,14 @@ class coverage_collector extends uvm_component;
         data_exp  = new("data_exp",   this);
         rf_exp    = new("rf_exp",     this);
         mul_exp   = new("mul_exp",    this);
+        alu_exp   = new("alu_exp",    this);
 
         instr_fifo = new("instr_fifo", this);
         data_fifo  = new("data_fifo",  this);
         rf_fifo    = new("rf_fifo",    this);
         mul_fifo   = new("mul_fifo",   this);
+        alu_fifo   = new("alu_fifo",   this);
 
-        alu_exp=new("alu_exp",this);
-        alu_fifo=new("alu_fifo",this);
         rst_imp   = new("rst_imp", this);
         rst_event = new("rst_event");
 
@@ -171,17 +170,17 @@ class coverage_collector extends uvm_component;
         end
     endtask : data_sample
 
-    protected task mul_sample();                                  
-        mul_seq_item item;                                        
-        forever begin                                             
-            mul_fifo.get(item);                                   
-            if (in_reset)                                         
-                continue;                                         
-            mul_sampled++;                                        
-            mul_cg.sample(item.op, item.rs1_val, item.rs2_val, item.result); 
-        end                                                        
-    endtask : mul_sample     
-                
+    protected task mul_sample();
+        mul_seq_item item;
+        forever begin
+            mul_fifo.get(item);
+            if (in_reset)
+                continue;
+            mul_sampled++;
+            mul_cg.sample(item.op, item.rs1_val, item.rs2_val, item.result);
+        end
+    endtask : mul_sample
+
     protected task alu_sample();
         alu_seq_item item;
         logic [31:0] b;
@@ -196,11 +195,12 @@ class coverage_collector extends uvm_component;
         end
     endtask
 
-    virtual function void report_phase(uvm_phase phase);           
+    virtual function void report_phase(uvm_phase phase);
         super.report_phase(phase);
-        `uvm_info("ALU_COV",$sformatf("Sampled=%0d coverage=%0.2f%%",alu_sampled,alu_cg.get_inst_coverage()),UVM_LOW)                                 
-        `uvm_info("MUL_COV", $sformatf("MUL_NO_COVERGROUP defined: covergroup disabled, %0d items sampled", mul_sampled), UVM_NONE) 
-    endfunction : report_phase  
+        `uvm_info("ALU_COV",$sformatf("Sampled=%0d coverage=%0.2f%%",alu_sampled,alu_cg.get_inst_coverage()),UVM_LOW)
+        `uvm_info("MUL_COV", $sformatf("MUL_NO_COVERGROUP defined: covergroup disabled, %0d items sampled", mul_sampled), UVM_NONE)
+    endfunction : report_phase
+
     protected task rf_sample();
         reg_file_seq_item item;
 

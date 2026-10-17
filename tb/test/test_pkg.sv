@@ -24,6 +24,9 @@ package test_pkg;
 
 	`include "uvm_macros.svh"
 
+	`include "lsu_corner_seq.sv"
+	`include "random_seq.sv"
+
 	`include "virtual_seq_base.sv"
 	`include "virtual_seq_random.sv"
 	`include "virtual_seq_corner.sv"

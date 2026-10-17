@@ -32,6 +32,10 @@ class predictor extends uvm_component;
         super.build_phase(phase);
         instr_imp = new("instr_imp", this);
         rst_imp   = new("rst_imp", this);
+        data_ap   = new("data_ap", this);
+        rf_ap     = new("rf_ap", this);
+        mul_ap    = new("mul_ap", this);
+        alu_ap    = new("alu_ap", this);
 
         shadow_data_mem = new();
     endfunction
