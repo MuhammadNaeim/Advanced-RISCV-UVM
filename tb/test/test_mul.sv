@@ -14,7 +14,6 @@ class test_mul extends test_base;
         `uvm_info("DEBUG", "wait for reset deassert before starting virtual sequence", UVM_NONE)
         `uvm_info("DEBUG", "this is the start of the MUL test (risc_mul_test)", UVM_NONE)
         
-        // risc_mul_test
         vseq_mul = virtual_seq_mul::type_id::create("vseq_mul");
         vseq_mul.start(env.vsqr);
 
