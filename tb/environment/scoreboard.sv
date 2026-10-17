@@ -4,12 +4,15 @@ class scoreboard extends uvm_scoreboard;
     // data exports
     uvm_analysis_export #(data_seq_item)     data_act_exp;
     uvm_analysis_export #(data_seq_item)     data_exp_exp;
+
     uvm_analysis_export #(reg_file_seq_item) rf_act_exp;
     uvm_analysis_export #(reg_file_seq_item) rf_exp_exp;
+
 
     // data fifos
     uvm_tlm_analysis_fifo #(data_seq_item)     data_act_fifo;
     uvm_tlm_analysis_fifo #(data_seq_item)     data_exp_fifo;
+
     uvm_tlm_analysis_fifo #(reg_file_seq_item) rf_act_fifo;
     uvm_tlm_analysis_fifo #(reg_file_seq_item) rf_exp_fifo;
 

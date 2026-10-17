@@ -1,10 +1,13 @@
 class test_random extends test_base;
 	`uvm_component_utils(test_random)
 
-
 	function new(string name = "test_random", uvm_component parent=null);
 		super.new(name, parent);
 	endfunction : new
+
+	virtual function void build_phase(uvm_phase phase);
+		super.build_phase(phase);
+	endfunction : build_phase
 
 	virtual task run_phase(uvm_phase phase);
 		virtual_seq_random vseq_random;
