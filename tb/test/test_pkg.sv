@@ -26,10 +26,16 @@ package test_pkg;
 
 	`include "lsu_corner_seq.sv"
 	`include "random_seq.sv"
+	`include "mul_seq.sv" 
+	`include "div_seq.sv" 
+	`include "div_corner_seq.sv" 
 
 	`include "virtual_seq_base.sv"
 	`include "virtual_seq_random.sv"
 	`include "virtual_seq_corner.sv"
+	`include "virtual_seq_mul.sv" 
+	`include "virtual_seq_div.sv" 
+	`include "virtual_seq_div_corner.sv" 
 	// `include "virtual_seq_stress.sv"
 
 	`include "environment.sv"
@@ -37,6 +43,9 @@ package test_pkg;
 	`include "test_base.sv"
 	`include "test_random.sv"
 	`include "test_corner.sv"
+	`include "test_mul.sv" 
+	`include "test_div.sv" 
+	`include "test_div_corner.sv" 
 	// `include "test_error.sv"
 	// `include "test_stress.sv"
 
