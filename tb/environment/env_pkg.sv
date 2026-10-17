@@ -15,17 +15,14 @@ package env_pkg;
 	import reg_file_pkg::*;
 	import mul_pkg::*;
 	import alu_pkg::*;
-	import instruction_coverage_pkg::*;
-	import data_coverage_pkg::*;
-	import reg_file_coverage_pkg::*;
 
     `include "shadow_data_memory.sv"
 
 	`include "coverage_collector.sv"
 	`include "predictor.sv"
+	`include "mul_pending_q.sv"
 	`include "mul_scoreboard.sv"
 	`include "alu_scoreboard.sv"
-	`include "mul_pending_q.sv"
 	`include "scoreboard.sv"
 
 	`include "virtual_sequencer.sv"

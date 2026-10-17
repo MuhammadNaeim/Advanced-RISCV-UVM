@@ -124,7 +124,6 @@ module top;
 		uvm_config_db#(virtual reg_file_if)::set(null, "uvm_test_top", "rf_vif", rf_if);
 		uvm_config_db#(virtual alu_mul_if)::set(null, "uvm_test_top", "alu_mul_vif", u_core.core_i.alu_mul_bind_i.mul_if);
 
-        #1ps; // Allow passive bind interfaces to publish config_db handles.
 		fork
 			reset();
 			run_test("test_corner");
