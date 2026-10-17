@@ -17,15 +17,22 @@ module data_sva (data_if.ASSERT intf, input logic rst_n);
     // -------------------------------------------------------------------------
     // Protocol Handshake Assertions
     // -------------------------------------------------------------------------
+    // risc_lsu_00
+    property p_data_req_to_gnt;
+        @(posedge intf.clk) disable iff (!rst_n)
+        intf.data_req_o && !intf.data_gnt_i |=> intf.data_req_o;
+    endproperty
+    a_data_req_to_gnt: assert property (p_data_req_to_gnt);
+    c_data_req_to_gnt: cover  property (p_data_req_to_gnt);
 
+    // risc_lsu_01
     // Every granted request must receive a response
     property p_data_gnt_to_rvalid;
         @(posedge intf.clk) disable iff (!rst_n)
         intf.data_req_o && intf.data_gnt_i |-> ##[1:$] intf.data_rvalid_i;
     endproperty
-    a_data_gnt_to_rvalid: assert property (p_data_gnt_to_rvalid)
-        else $error("[SVA] Data request granted without eventual data_rvalid_i.");
-
+    a_data_gnt_to_rvalid: assert property (p_data_gnt_to_rvalid);
+    c_data_gnt_to_rvalid: cover  property (p_data_gnt_to_rvalid);
     // -------------------------------------------------------------------------
     // Byte Enable & Address Alignment Rules
     // -------------------------------------------------------------------------
@@ -38,17 +45,18 @@ module data_sva (data_if.ASSERT intf, input logic rst_n);
     a_data_be_not_zero: assert property (p_data_be_not_zero);
     c_data_be_not_zero: cover  property (p_data_be_not_zero);
 
+    // risc_lsu_03
     // Byte enables must form contiguous bytes
     property p_data_be_valid_pattern;
         @(posedge intf.clk) disable iff (!rst_n)
         intf.data_req_o |-> intf.data_be_o inside {
-            4'b0001, 4'b0010, 4'b0100, 4'b1000, // 1-byte
-            4'b0011, 4'b1100,                   // 2-byte
-            4'b1111                             // 4-byte
+            4'b0001, 4'b0010, 4'b0100, 4'b1000,
+            4'b0011, 4'b1100, 4'b1110, 4'b0111,
+            4'b0110, 4'b1111
         };
     endproperty
-    // a_data_be_valid_pattern: assert property (p_data_be_valid_pattern);
-    // c_data_be_valid_pattern: cover  property (p_data_be_valid_pattern);
+    a_data_be_valid_pattern: assert property (p_data_be_valid_pattern);
+    c_data_be_valid_pattern: cover  property (p_data_be_valid_pattern);
 
     // Half-word Alignment Check
     property p_data_halfword_alignment;

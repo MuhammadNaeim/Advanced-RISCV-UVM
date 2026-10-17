@@ -82,6 +82,7 @@ class predictor extends uvm_component;
             logic [1:0] offset;
             bit is_misaligned;
 
+            // risc_lsu_06
             if (group == LOAD) begin
                 sign_extended_imm = {{20{data.i_type.imm_11_0[11]}}, data.i_type.imm_11_0};
             end else begin
@@ -95,11 +96,13 @@ class predictor extends uvm_component;
                             ((op inside {LH, LHU, SH}) && (offset == 2'b11));
 
             predicted_load_data = shadow_data_mem.execute_lsu(op, target_address, rs2_value);
-
+            
+            // risc_lsu_07
             if (group == LOAD) begin
                 res = predicted_load_data;
             end
 
+            // risc_lsu_05
             if (is_misaligned) begin
                 // Transfer 1 (lower bytes)
                 data_txn = data_seq_item::type_id::create("data_txn");
@@ -131,7 +134,7 @@ class predictor extends uvm_component;
         // -------------------------------------------------------------
         // 2. Simulate ALU, Shifts, and Other Computational Instructions
         // -------------------------------------------------------------
-        else if (group == ALU_I) begin
+        if (group == ALU_I) begin
             sign_extended_imm = {{20{data.i_type.imm_11_0[11]}}, data.i_type.imm_11_0};
             case (op)
                 ADDI:  res = rs1_value + sign_extended_imm;
@@ -143,7 +146,7 @@ class predictor extends uvm_component;
                 default: res = 32'b0;
             endcase
         end
-        else if (group == SHIFT) begin
+        if (group == SHIFT) begin
             shamt = (op inside {SLLI, SRLI, SRAI}) ? data.r_type.rs2 : rs2_value[4:0];
             case (op)
                 SLLI, SLL: res = rs1_value << shamt;
@@ -152,7 +155,7 @@ class predictor extends uvm_component;
                 default:   res = 32'b0;
             endcase
         end
-        else if (group == ALU_R) begin
+        if (group == ALU_R) begin
             case (op)
                 ADD:  res = rs1_value + rs2_value;
                 SUB:  res = rs1_value - rs2_value;
@@ -164,13 +167,13 @@ class predictor extends uvm_component;
                 default: res = 32'b0;
             endcase
         end
-        else if (group == UPPER) begin
+        if (group == UPPER) begin
             if (op == LUI)
                 res = {data.u_type.imm_31_12, 12'b0};
             else // AUIPC
                 res = item.addr + {data.u_type.imm_31_12, 12'b0};
         end
-        else if (group == MULDIV) begin
+        if (group == MULDIV) begin
             res = predict_mul(op, rs1_value, rs2_value); 
             exp_mul            = mul_seq_item::type_id::create("exp_mul"); 
             exp_mul.instr      = data;                                       
@@ -184,7 +187,7 @@ class predictor extends uvm_component;
             exp_mul.wb_waddr   = {1'b0, rd};                                 
             mul_ap.write(exp_mul);  
         end
-        else if (group == JUMP) begin
+        if (group == JUMP) begin
             res = item.addr + 4; // Return address
         end
 

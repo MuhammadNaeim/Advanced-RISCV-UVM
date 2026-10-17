@@ -19,6 +19,7 @@ class test_random extends test_base;
 
 		`uvm_info("DEBUG", "this is the start of the random test", UVM_NONE)
 		
+		// risc_random_mix_test
 		vseq_random = virtual_seq_random::type_id::create("vseq_random");
 		vseq_random.start(env.vsqr);
 

@@ -1,6 +1,7 @@
 module instruction_sva (instruction_if.ASSERT intf, input logic rst_n);
 
     // -------------------------------------------------------------------------
+    // risc_sys_02
     // Reset
     // -------------------------------------------------------------------------
     always_comb begin
@@ -17,7 +18,7 @@ module instruction_sva (instruction_if.ASSERT intf, input logic rst_n);
     // -------------------------------------------------------------------------
     // Protocol Handshake
     // -------------------------------------------------------------------------
-
+    // risc_if_00
     // req must remain high until gnt is returned
     property p_instr_req_stability;
         @(posedge intf.clk) disable iff (!rst_n)
@@ -25,7 +26,8 @@ module instruction_sva (instruction_if.ASSERT intf, input logic rst_n);
     endproperty
     a_instr_req_stability: assert property (p_instr_req_stability);
     c_instr_req_stability: cover  property (p_instr_req_stability);
-
+    
+    // risc_if_02
     // Fetch address must remain stable while req is waiting for gnt
     property p_instr_addr_stability;
         @(posedge intf.clk) disable iff (!rst_n)
