@@ -1,4 +1,5 @@
 `include "alu_mul_if.sv" 
+`include "mul_sva.sv"
 
 package mul_pkg; 
 	import uvm_pkg::*; 
