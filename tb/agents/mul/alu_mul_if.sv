@@ -29,4 +29,14 @@ interface alu_mul_if (
 
     modport MON (clocking mon_cb, input clk, input rst_n); 
 
+    // SVA
+    modport ASSERT (
+        input clk,
+        input id_valid, id_instr, id_pc,
+        input ex_mult_en, ex_mult_operand_a, ex_mult_operand_b,
+        input ex_alu_en, ex_alu_operand_a, ex_alu_operand_b,
+        input ex_valid,
+        input ex_wb_we, ex_wb_waddr, ex_wb_wdata
+    );
+
 endinterface : alu_mul_if 
