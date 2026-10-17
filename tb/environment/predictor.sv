@@ -8,8 +8,11 @@ class predictor extends uvm_component;
     uvm_analysis_imp_instr#(instruction_seq_item, predictor) instr_imp;
     uvm_analysis_imp_rst  #(reset_item,           predictor) rst_imp;
 
-    // Analysis port to scoreboard
-    uvm_analysis_port#(data_seq_item) data_ap;
+    // Analysis ports to scoreboard
+    uvm_analysis_port#(data_seq_item)     data_ap;
+    uvm_analysis_port#(reg_file_seq_item)   rf_ap;
+    uvm_analysis_port#(mul_seq_item)       mul_ap;
+    uvm_analysis_port#(alu_seq_item)       alu_ap;
 
     shadow_data_memory shadow_data_mem;
 
@@ -28,65 +31,253 @@ class predictor extends uvm_component;
     virtual function automatic void build_phase(uvm_phase phase);
         super.build_phase(phase);
         instr_imp = new("instr_imp", this);
-        data_ap   = new("data_ap", this);
         rst_imp   = new("rst_imp", this);
 
         shadow_data_mem = new();
+    endfunction
+
+    function automatic bit has_rd(input instr_e op);
+        return !(op inside {SB, SH, SW, BEQ, BNE, BLT, BGE, BLTU, BGEU, ILLEGAL});
     endfunction
 
     // Instruction handler
     virtual function automatic void write_instr(instruction_seq_item item);
         instr_t data;
         instr_e op;
+        instr_group_e group;
         data_seq_item data_txn;
+        reg_file_seq_item exp_rf;
+        mul_seq_item      exp_mul;
 
         bit [31:0] sign_extended_imm;
         bit [31:0] rs1_value;
         bit [31:0] rs2_value;
+        bit [31:0] res;
+        logic [4:0] rd, rs1, rs2;
+        logic [4:0] shamt;
 
         if (in_reset) return;
 
         data.raw = item.data;
-        op = decode_instr(data.raw);
+        op       = decode_instr(data.raw);
+        group    = classify_group(op);
 
-        if (classify_group(op) inside {LOAD, STORE}) begin
-            data_txn = data_seq_item::type_id::create("data_txn");
+        // Decode register addresses and immediate based on format
+        rd  = data.r_type.rd;
+        rs1 = data.r_type.rs1;
+        rs2 = data.r_type.rs2;
 
-            // 1. Decode Immediate and Read Register Contents
-            if (classify_group(op) == LOAD) begin
+        rs1_value = (rs1 < 32) ? shadow_reg_file[rs1] : 32'b0;
+        rs2_value = (rs2 < 32) ? shadow_reg_file[rs2] : 32'b0;
+
+        // -------------------------------------------------------------
+        // 1. Simulate Memory Bus (LSU) for LOAD and STORE
+        // -------------------------------------------------------------
+        if (group inside {LOAD, STORE}) begin
+            data_seq_item data_txn, data_txn2;
+            logic [1:0] offset;
+            bit is_misaligned;
+
+            if (group == LOAD) begin
                 sign_extended_imm = {{20{data.i_type.imm_11_0[11]}}, data.i_type.imm_11_0};
-                rs1_value         = shadow_reg_file[data.i_type.rs1];
-                rs2_value         = 32'b0;
             end else begin
                 sign_extended_imm = {{20{data.s_type.imm_11_5[6]}}, data.s_type.imm_11_5, data.s_type.imm_4_0};
-                rs1_value         = shadow_reg_file[data.s_type.rs1];
-                rs2_value         = shadow_reg_file[data.s_type.rs2];
             end
 
-            // 2. Compute Target Address and Memory Bus Attributes
             target_address = rs1_value + sign_extended_imm;
+            offset         = target_address[1:0];
 
-            data_txn.addr  = target_address;
-            data_txn.we    = (op inside {SB, SH, SW});
-            data_txn.be    = get_byte_enable(op, target_address[1:0]);
-            data_txn.wdata = rs2_value;
+            is_misaligned = ((op inside {LW, SW}) && (offset != 2'b00)) ||
+                            ((op inside {LH, LHU, SH}) && (offset == 2'b11));
 
-            // 3. Execute LSU in Shadow Memory
             predicted_load_data = shadow_data_mem.execute_lsu(op, target_address, rs2_value);
 
-            // 4. Update Register File on Loads (for dependent instructions)
-            if (op inside {LB, LH, LW, LBU, LHU}) begin
-                data_txn.rdata = predicted_load_data;
-                if (data.i_type.rd != 5'b0) begin
-                    shadow_reg_file[data.i_type.rd] = predicted_load_data;
-                end
+            if (group == LOAD) begin
+                res = predicted_load_data;
             end
 
-            // 5. Broadcast predicted transaction (for both Loads & Stores)
-            data_ap.write(data_txn);
-            `uvm_info("PRED", $sformatf("Predicted LSU Txn: %s", data_txn.convert2string()), UVM_NONE)
+            if (is_misaligned) begin
+                // Transfer 1 (lower bytes)
+                data_txn = data_seq_item::type_id::create("data_txn");
+                data_txn.addr  = target_address;
+                data_txn.we    = (op inside {SB, SH, SW});
+                data_txn.be    = (op inside {LW, SW}) ? (4'b1111 << offset) & 4'b1111 : 4'b1000;
+                data_txn.wdata = data_txn.we ? rs2_value : 32'b0;
+                data_ap.write(data_txn);
+                `uvm_info("PRED", $sformatf("Predicted Misaligned LSU Txn 1: %s", data_txn.convert2string()), UVM_NONE)
+
+                // Transfer 2 (upper bytes at next aligned word)
+                data_txn2 = data_seq_item::type_id::create("data_txn2");
+                data_txn2.addr  = (target_address & 32'hFFFF_FFFC) + 4;
+                data_txn2.we    = (op inside {SB, SH, SW});
+                data_txn2.be    = (op inside {LW, SW}) ? (4'b1111 >> (4 - offset)) : 4'b0001;
+                data_txn2.wdata = data_txn2.we ? rs2_value : 32'b0;
+                data_ap.write(data_txn2);
+                `uvm_info("PRED", $sformatf("Predicted Misaligned LSU Txn 2: %s", data_txn2.convert2string()), UVM_NONE)
+            end else begin
+                data_txn = data_seq_item::type_id::create("data_txn");
+                data_txn.addr  = target_address;
+                data_txn.we    = (op inside {SB, SH, SW});
+                data_txn.be    = get_byte_enable(op, offset);
+                data_txn.wdata = data_txn.we ? rs2_value : 32'b0;
+                data_ap.write(data_txn);
+                `uvm_info("PRED", $sformatf("Predicted LSU Txn: %s", data_txn.convert2string()), UVM_NONE)
+            end
         end
+        // -------------------------------------------------------------
+        // 2. Simulate ALU, Shifts, and Other Computational Instructions
+        // -------------------------------------------------------------
+        else if (group == ALU_I) begin
+            sign_extended_imm = {{20{data.i_type.imm_11_0[11]}}, data.i_type.imm_11_0};
+            case (op)
+                ADDI:  res = rs1_value + sign_extended_imm;
+                SLTI:  res = ($signed(rs1_value) < $signed(sign_extended_imm)) ? 32'd1 : 32'd0;
+                SLTIU: res = ($unsigned(rs1_value) < $unsigned(sign_extended_imm)) ? 32'd1 : 32'd0;
+                XORI:  res = rs1_value ^ sign_extended_imm;
+                ORI:   res = rs1_value | sign_extended_imm;
+                ANDI:  res = rs1_value & sign_extended_imm;
+                default: res = 32'b0;
+            endcase
+        end
+        else if (group == SHIFT) begin
+            shamt = (op inside {SLLI, SRLI, SRAI}) ? data.r_type.rs2 : rs2_value[4:0];
+            case (op)
+                SLLI, SLL: res = rs1_value << shamt;
+                SRLI, SRL: res = rs1_value >> shamt;
+                SRAI, SRA: res = $signed(rs1_value) >>> shamt;
+                default:   res = 32'b0;
+            endcase
+        end
+        else if (group == ALU_R) begin
+            case (op)
+                ADD:  res = rs1_value + rs2_value;
+                SUB:  res = rs1_value - rs2_value;
+                SLT:  res = ($signed(rs1_value) < $signed(rs2_value)) ? 32'd1 : 32'd0;
+                SLTU: res = ($unsigned(rs1_value) < $unsigned(rs2_value)) ? 32'd1 : 32'd0;
+                XOR:  res = rs1_value ^ rs2_value;
+                OR:   res = rs1_value | rs2_value;
+                AND:  res = rs1_value & rs2_value;
+                default: res = 32'b0;
+            endcase
+        end
+        else if (group == UPPER) begin
+            if (op == LUI)
+                res = {data.u_type.imm_31_12, 12'b0};
+            else // AUIPC
+                res = item.addr + {data.u_type.imm_31_12, 12'b0};
+        end
+        else if (group == MULDIV) begin
+            res = predict_mul(op, rs1_value, rs2_value); 
+            exp_mul            = mul_seq_item::type_id::create("exp_mul"); 
+            exp_mul.instr      = data;                                       
+            exp_mul.op         = op;                                         
+            exp_mul.rd         = rd;                                         
+            exp_mul.pc         = item.addr;                                  
+            exp_mul.rs1_val    = rs1_value;                                  
+            exp_mul.rs2_val    = rs2_value;                                  
+            exp_mul.result     = res;                                        
+            exp_mul.wb_we      = 1'b1;                                       
+            exp_mul.wb_waddr   = {1'b0, rd};                                 
+            mul_ap.write(exp_mul);  
+        end
+        else if (group == JUMP) begin
+            res = item.addr + 4; // Return address
+        end
+
+        // -------------------------------------------------------------
+        // 3. Update Register File State & Send Expected Output to SCB
+        // -------------------------------------------------------------
+        if (has_rd(op) && (rd != 5'b0)) begin
+            shadow_reg_file[rd] = res;
+
+            exp_rf = reg_file_seq_item::type_id::create("exp_rf");
+            if (group == LOAD) begin
+                exp_rf.we_a    = 1'b1;
+                exp_rf.waddr_a = rd;
+                exp_rf.wdata_a = res;
+            end else begin
+                exp_rf.we_b    = 1'b1;
+                exp_rf.waddr_b = rd;
+                exp_rf.wdata_b = res;
+            end
+
+            rf_ap.write(exp_rf);
+            `uvm_info("PRED_RF", $sformatf("Predicted RegFile Write: %s -> R[%0d] = 0x%08h", op.name(), rd, res), UVM_HIGH)
+        end
+
+        shadow_reg_file[0] = 32'b0;
     endfunction
+
+    virtual function logic [31:0] predict_mul(instr_e op, logic [31:0] rs1_val, logic [31:0] rs2_val); 
+        case (op) 
+            MUL   : return exp_mul   (rs1_val, rs2_val); 
+            MULH  : return exp_mulh  (rs1_val, rs2_val); 
+            MULHSU: return exp_mulhsu(rs1_val, rs2_val); 
+            MULHU : return exp_mulhu (rs1_val, rs2_val); 
+            DIV   : return exp_div   (rs1_val, rs2_val); 
+            DIVU  : return exp_divu  (rs1_val, rs2_val); 
+            REM   : return exp_rem   (rs1_val, rs2_val); 
+            REMU  : return exp_remu  (rs1_val, rs2_val); 
+            default: begin 
+                `uvm_error("PRED_MUL", $sformatf("predict_mul() called with non-RV32M op %s", op.name())) 
+                return 'x; 
+            end 
+        endcase 
+    endfunction 
+
+    // MUL: low 32 bits of rs1 * rs2 
+    function logic [31:0] exp_mul(logic [31:0] a, logic [31:0] b); 
+        logic [63:0] p; 
+        p = longint'($signed(a)) * longint'($signed(b)); 
+        return p[31:0]; 
+    endfunction 
+
+    // MULH: high 32 bits of signed * signed 
+    function logic [31:0] exp_mulh(logic [31:0] a, logic [31:0] b); 
+        logic [63:0] p; 
+        p = longint'($signed(a)) * longint'($signed(b)); 
+        return p[63:32]; 
+    endfunction 
+
+    // MULHSU: high 32 bits of signed rs1 * unsigned rs2 
+    function logic [31:0] exp_mulhsu(logic [31:0] a, logic [31:0] b); 
+        logic [63:0] p; 
+        p = longint'($signed(a)) * longint'({32'b0, b}); 
+        return p[63:32]; 
+    endfunction 
+
+    // MULHU: high 32 bits of unsigned * unsigned 
+    function logic [31:0] exp_mulhu(logic [31:0] a, logic [31:0] b); 
+        logic [63:0] p; 
+        p = {32'b0, a} * {32'b0, b}; 
+        return p[63:32]; 
+    endfunction 
+
+    // DIV: signed; /0 -> -1, overflow (-2^31 / -1) -> -2^31 
+    function logic [31:0] exp_div(logic [31:0] a, logic [31:0] b); 
+        if (b == 32'b0)                               return 32'hFFFF_FFFF; 
+        if (a == 32'h8000_0000 && b == 32'hFFFF_FFFF) return 32'h8000_0000; 
+        return $signed(a) / $signed(b); 
+    endfunction 
+
+    // DIVU: unsigned; /0 -> 2^32-1 
+    function logic [31:0] exp_divu(logic [31:0] a, logic [31:0] b); 
+        if (b == 32'b0) return 32'hFFFF_FFFF; 
+        return a / b; 
+    endfunction 
+
+    // REM: signed; %0 -> rs1, overflow -> 0 
+    function logic [31:0] exp_rem(logic [31:0] a, logic [31:0] b); 
+        if (b == 32'b0)                               return a; 
+        if (a == 32'h8000_0000 && b == 32'hFFFF_FFFF) return 32'b0; 
+        return $signed(a) % $signed(b); 
+    endfunction 
+
+    // REMU: unsigned; %0 -> rs1 
+    function logic [31:0] exp_remu(logic [31:0] a, logic [31:0] b); 
+        if (b == 32'b0) return a; 
+        return a % b; 
+    endfunction 
 
     // Reset handler
     virtual function void write_rst(reset_item rst_item);
