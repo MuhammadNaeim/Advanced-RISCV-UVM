@@ -14,7 +14,6 @@ class test_div extends test_base;
         `uvm_info("DEBUG", "wait for reset deassert before starting virtual sequence", UVM_NONE)
         `uvm_info("DEBUG", "this is the start of the DIV test (risc_div_test)", UVM_NONE)
         
-        // risc_div_test
         vseq_div = virtual_seq_div::type_id::create("vseq_div");
         vseq_div.start(env.vsqr);
 
