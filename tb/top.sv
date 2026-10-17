@@ -82,6 +82,7 @@ module top;
 	// assertions binding
 	bind u_core instruction_sva instr_asrt(instr_if.ASSERT, rst_if.rst_n);
 	bind u_core data_sva data_asrt(data_if.ASSERT, rst_if.rst_n);
+	bind u_core mul_sva mul_asrt(u_core.core_i.alu_mul_bind_i.mul_if.ASSERT, rst_if.rst_n);
 
 	// Tap internal Register File signals to rf_if
 	assign rf_if.scan_cg_en_i = u_core.core_i.id_stage_i.register_file_i.scan_cg_en_i;
