@@ -14,7 +14,6 @@ class test_div_corner extends test_base;
         `uvm_info("DEBUG", "wait for reset deassert before starting virtual sequence", UVM_NONE)
         `uvm_info("DEBUG", "this is the start of the DIV corner test (risc_div_corner_test)", UVM_NONE)
         
-        // risc_div_corner_test
         vseq_div_corner = virtual_seq_div_corner::type_id::create("vseq_div_corner");
         vseq_div_corner.start(env.vsqr);
 
