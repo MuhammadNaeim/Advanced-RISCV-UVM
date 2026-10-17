@@ -22,8 +22,8 @@ module data_sva (data_if.ASSERT intf, input logic rst_n);
         @(posedge intf.clk) disable iff (!rst_n)
         intf.data_req_o && !intf.data_gnt_i |=> intf.data_req_o;
     endproperty
-    a_data_gnt_to_rvalid: assert property (p_data_req_to_gnt);
-    c_data_gnt_to_rvalid: cover  property (p_data_req_to_gnt);
+    a_data_req_to_gnt: assert property (p_data_req_to_gnt);
+    c_data_req_to_gnt: cover  property (p_data_req_to_gnt);
 
     // risc_lsu_01
     // Every granted request must receive a response
