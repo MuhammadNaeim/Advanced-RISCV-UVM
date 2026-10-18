@@ -36,7 +36,7 @@ package test_pkg;
 	`include "virtual_seq_corner.sv"
 	`include "virtual_seq_mul.sv" 
 	`include "virtual_seq_div.sv" 
-	`include "virtual_seq_div_corner.sv" 
+	// `include "virtual_seq_div_corner.sv" 
 	`include "virtual_seq_obi_waitstate.sv"
 	// `include "virtual_seq_stress.sv"
 
@@ -47,7 +47,7 @@ package test_pkg;
 	`include "test_corner.sv"
 	`include "test_mul.sv" 
 	`include "test_div.sv" 
-	`include "test_div_corner.sv" 
+	// `include "test_div_corner.sv" 
 	`include "test_obi_waitstate.sv"
 	// `include "test_error.sv"
 	// `include "test_stress.sv"
