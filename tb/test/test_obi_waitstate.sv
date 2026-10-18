@@ -19,6 +19,7 @@ class test_obi_waitstate extends test_base;
 
         `uvm_info("DEBUG", "this is the start of the OBI waitstate test (risc_obi_waitstate_test)", UVM_NONE)
         
+        // risc_obi_waitstate_test
         vseq_obi = virtual_seq_obi_waitstate::type_id::create("vseq_obi");
         vseq_obi.start(env.vsqr);
 
@@ -30,7 +31,6 @@ class test_obi_waitstate extends test_base;
     endtask : run_phase
 
 endclass : test_obi_waitstate
-
 class risc_obi_waitstate_test extends test_obi_waitstate;
     `uvm_component_utils(risc_obi_waitstate_test)
 
