@@ -9,7 +9,7 @@ package instruction_pkg;
 	`include "uvm_macros.svh"
 
 	`include "instruction_seq_item.sv"
-	// `include "instruction_error_item.sv"
+	`include "instruction_error_item.sv"
 
 	`include "instruction_agent_config.sv"
 

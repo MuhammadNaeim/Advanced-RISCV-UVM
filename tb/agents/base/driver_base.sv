@@ -2,6 +2,7 @@ virtual class driver_base#(type T = uvm_sequence_item) extends uvm_driver#(T) im
 
     // variables
     protected agent_config_base cfg;
+    protected bit item_in_flight;
 
     // process for driv_transaction task
     protected process process_drive_txn;
@@ -31,8 +32,10 @@ virtual class driver_base#(type T = uvm_sequence_item) extends uvm_driver#(T) im
 				forever begin
 					T item;
 					seq_item_port.get_next_item(item);
+					item_in_flight = 1'b1;
 					drive_txn(item);
-		            seq_item_port.item_done();
+					item_in_flight = 1'b0;
+					seq_item_port.item_done();
 				end
 			end
 		join
@@ -43,6 +46,10 @@ virtual class driver_base#(type T = uvm_sequence_item) extends uvm_driver#(T) im
 	virtual function void handle_reset(uvm_phase phase);
 	    // at reset: kill the transaction process if running
 	    if (process_drive_txn) begin
+	        if (item_in_flight) begin
+	            seq_item_port.item_done();
+	            item_in_flight = 1'b0;
+	        end
 	        process_drive_txn.kill();
 	        process_drive_txn = null;
 		end

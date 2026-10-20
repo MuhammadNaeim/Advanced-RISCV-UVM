@@ -27,6 +27,7 @@ class reg_file_scoreboard extends uvm_scoreboard;
 
     // TLM Analysis export – receives items from monitor
     uvm_analysis_imp #(reg_file_seq_item, reg_file_scoreboard) analysis_export;
+    uvm_analysis_imp_rf_rst #(reset_item, reg_file_scoreboard) rst_imp;
 
     // -------------------------------------------------------------------------
     // Reference model memory (integer registers only)
@@ -58,6 +59,7 @@ class reg_file_scoreboard extends uvm_scoreboard;
     function void build_phase(uvm_phase phase);
         super.build_phase(phase);
         analysis_export = new("analysis_export", this);
+        rst_imp = new("rst_imp", this);
     endfunction
 
     // -------------------------------------------------------------------------
@@ -110,6 +112,13 @@ class reg_file_scoreboard extends uvm_scoreboard;
         // ---- 2. Update reference model with THIS cycle's write (visible next cycle) ----
         update_ref_model(item);
 
+    endfunction
+
+    function void write_rf_rst(reset_item item);
+        if (!item.reset_state) begin
+            foreach (ref_mem[i]) ref_mem[i] = '0;
+            $fdisplay(log_fd, "-- Reset asserted @ %0t ns; reference memory cleared --", $time/1000);
+        end
     endfunction
 
     // -------------------------------------------------------------------------

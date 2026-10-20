@@ -14,7 +14,9 @@ package reg_file_pkg;
     import uvm_pkg::*;
     import shared_pkg::*;
     import base_pkg::*;
+    import reset_pkg::*;
     `include "uvm_macros.svh"
+    `uvm_analysis_imp_decl(_rf_rst)
 
     // ---- Core transaction ----
     `include "reg_file_seq_item.sv"

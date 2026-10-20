@@ -18,6 +18,12 @@ class data_monitor extends monitor_base#(data_seq_item);
         mbx = new();
     endfunction : build_phase
 
+    virtual function void handle_reset(uvm_phase phase);
+        super.handle_reset(phase);
+        mbx = new();
+        `uvm_info("DATA_MON_RST", "Dropped stale data-monitor mailbox entries after reset", UVM_HIGH)
+    endfunction
+
     // Implement the specific sampling logic
     protected virtual task collect_txn();
         @(vif.mon_cb);
@@ -27,8 +33,14 @@ class data_monitor extends monitor_base#(data_seq_item);
             item.we    = vif.mon_cb.data_we_o;
             item.be    = vif.mon_cb.data_be_o;
             item.wdata = vif.mon_cb.data_wdata_o;
+            item.rdata = '0;
 
-            mbx.put(item);
+            if (!item.we) begin
+                mbx.put(item);
+            end else begin
+                ap.write(item);
+            end
+
             // broadcast to sqr
             req_ap.write(item);
             `uvm_info("DATA_MON", $sformatf("Observed DATA %s", item.convert2string()), UVM_HIGH)
@@ -37,12 +49,13 @@ class data_monitor extends monitor_base#(data_seq_item);
         // 2. Match with Completed Response Phase
         if (vif.mon_cb.data_rvalid_i) begin
             data_seq_item full_item = data_seq_item::type_id::create("full_item");
-            mbx.get(full_item);
-            full_item.rdata = vif.mon_cb.data_rdata_i;
-            `uvm_info("DATA_MON", $sformatf("Full Observed DATA %s", full_item.convert2string()), UVM_NONE)
+            if (mbx.try_get(full_item)) begin
+                full_item.rdata = vif.mon_cb.data_rdata_i;
+                `uvm_info("DATA_MON", $sformatf("Full Observed DATA %s", full_item.convert2string()), UVM_NONE)
 
-            // Broadcast completed data fetch to Predictor && Coverage Collector
-            ap.write(full_item);
+                // Broadcast completed data fetch to Predictor && Coverage Collector
+                ap.write(full_item);
+            end
         end
     endtask : collect_txn
 
