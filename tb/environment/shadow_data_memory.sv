@@ -18,6 +18,10 @@ class shadow_data_memory;
         end
     endfunction
 
+    function logic [31:0] read_bus_word(logic [31:0] address);
+        return read_word(address & 32'hFFFF_FFFC);
+    endfunction
+
     // Main execution function called by the predictor
     function logic [31:0] execute_lsu(
         input instr_e      op,
@@ -38,24 +42,24 @@ class shadow_data_memory;
         case (op)
             // STORE INSTRUCTIONS
             SB: begin
-                wdata    = rs2_data[7:0] << (offset * 8);
                 be       = 4'b0001 << offset;
+                wdata    = align_store_data(rs2_data, be);
                 old_word = read_word(word_addr);
                 new_word = apply_be_mask(old_word, wdata, be);
                 mem[word_addr] = new_word;
             end
 
             SH: begin
-                wdata    = rs2_data[15:0] << (offset * 8);
                 be       = 4'b0011 << offset;
+                wdata    = align_store_data(rs2_data, be);
                 old_word = read_word(word_addr);
                 new_word = apply_be_mask(old_word, wdata, be);
                 mem[word_addr] = new_word;
             end
 
             SW: begin
-                wdata    = rs2_data;
                 be       = 4'b1111;
+                wdata    = align_store_data(rs2_data, be);
                 old_word = read_word(word_addr);
                 new_word = apply_be_mask(old_word, wdata, be);
                 mem[word_addr] = new_word;

@@ -1,7 +1,7 @@
 package shared_pkg;
 
 	localparam T      = 10;
-	localparam no_txn = 100;
+	localparam no_txn = 1000;
 
     // R-type:  funct7 | rs2 | rs1 | funct3 | rd | opcode
     typedef struct packed {
@@ -265,6 +265,17 @@ package shared_pkg;
         if (be[2]) res[23:16] = new_val[23:16];
         if (be[3]) res[31:24] = new_val[31:24];
         return res;
+    endfunction
+
+    // Build the 32-bit bus payload that matches the selected byte lanes.
+    // Example: be=4'b1000, value=32'h00FF00FF -> payload=32'hFF000000
+    function automatic logic [31:0] align_store_data(logic [31:0] value, logic [3:0] be);
+        logic [31:0] lane_data = '0;
+        if (be[0]) lane_data[ 7: 0] = value[ 7: 0];
+        if (be[1]) lane_data[15: 8] = value[15: 8];
+        if (be[2]) lane_data[23:16] = value[23:16];
+        if (be[3]) lane_data[31:24] = value[31:24];
+        return lane_data;
     endfunction
 
     // Compute Byte Enable mask based on operation and address offset

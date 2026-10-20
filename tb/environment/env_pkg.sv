@@ -16,6 +16,8 @@ package env_pkg;
 	import mul_pkg::*;
 	import alu_pkg::*;
 
+	`include "uvm_macros.svh"
+
     `include "shadow_data_memory.sv"
 
 	`include "coverage_collector.sv"

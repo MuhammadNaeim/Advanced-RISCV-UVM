@@ -16,8 +16,10 @@ class data_driver extends driver_base#(data_seq_item);
 					data_seq_item item;
                     vif.drv_cb.data_gnt_i <= 1'b1;
 					seq_item_port.get_next_item(item);
+					item_in_flight = 1'b1;
 					drive_txn(item);
-		            seq_item_port.item_done();
+					item_in_flight = 1'b0;
+					seq_item_port.item_done();
 				end
 			end
 		join

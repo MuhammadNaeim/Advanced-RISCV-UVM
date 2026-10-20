@@ -86,6 +86,7 @@ class environment extends uvm_env;
 		rst_agt.rst_ap.connect(cov.rst_imp);
 		rst_agt.rst_ap.connect(pdt.rst_imp);
 		rst_agt.rst_ap.connect(scb.rst_imp);
+		rst_agt.rst_ap.connect(rf_scb.rst_imp);
 
         pdt.alu_ap.connect(alu_scb.alu_exp_exp);
         alu_agt.mon_ap.connect(alu_scb.alu_act_exp);
