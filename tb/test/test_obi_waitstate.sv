@@ -30,7 +30,6 @@ class test_obi_waitstate extends test_base;
     endtask : run_phase
 
 endclass : test_obi_waitstate
-
 class risc_obi_waitstate_test extends test_obi_waitstate;
     `uvm_component_utils(risc_obi_waitstate_test)
 

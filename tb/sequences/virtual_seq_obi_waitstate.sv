@@ -7,7 +7,7 @@ class virtual_seq_obi_waitstate extends virtual_seq_base;
 
     virtual task body();
         instruction_seq_obi_waitstate instr_seq_obi;
-        data_seq_obi_waitstate        data_seq_obi;
+        data_seq_random               data_seq_rand;
         reset_seq                     rst_seq;
         int                           txns_remaining;
 
@@ -30,9 +30,9 @@ class virtual_seq_obi_waitstate extends virtual_seq_base;
                                 instr_seq_obi.start(p_sequencer.instr_sqr);
                             end
                             begin
-                                data_seq_obi = data_seq_obi_waitstate::type_id::create("data_seq_obi");
-                                data_seq_obi.num_txns = txns_remaining;
-                                data_seq_obi.start(p_sequencer.data_sqr);
+                                data_seq_rand = data_seq_random::type_id::create("data_seq_rand");
+                                data_seq_rand.num_txns = txns_remaining;
+                                data_seq_rand.start(p_sequencer.data_sqr);
                             end
                         join
                         begin
