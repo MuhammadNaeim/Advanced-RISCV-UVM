@@ -12,6 +12,7 @@ class mul_seq_item extends uvm_sequence_item;
     logic [31:0] result;
     logic        wb_we;
     logic [5:0]  wb_waddr;
+    int unsigned latency; 
 
     function new(string name = "mul_seq_item");
         super.new(name);
@@ -38,6 +39,7 @@ class mul_seq_item extends uvm_sequence_item;
         result   = rhs_.result;
         wb_we    = rhs_.wb_we;
         wb_waddr = rhs_.wb_waddr;
+        latency  = rhs_.latency; 
     endfunction : do_copy
 
     // field compare with "===" so X/Z never counts as a match
