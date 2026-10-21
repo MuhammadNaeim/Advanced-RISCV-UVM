@@ -79,15 +79,19 @@ module mul_sva (alu_mul_if.ASSERT intf, input logic rst_n);
                (intf.ex_alu_operand_a == 32'h0)) |-> (intf.ex_wb_wdata == intf.ex_alu_operand_b),
               "Remainder by zero did not return dividend (rs1) per RISC-V spec")
 
-    // risc_m_01: No spurious EX write-back during multicycle MULH/MULHSU/MULHU stall window
+    // No spurious EX write-back during multicycle MULH/MULHSU/MULHU stall window
     `MUL_PROP(no_spurious_wb_during_mulh_stall,
               (is_mulh_op && intf.ex_mult_en && !intf.ex_valid) |-> !(intf.ex_valid && intf.ex_wb_we),
               "Spurious writeback occurred during MULH/MULHSU/MULHU stall window")
 
-    // risc_m_01: MULH/MULHSU/MULHU stalls EX for 4 cycles and completes on the 5th cycle
+    //  MULH/MULHSU/MULHU stalls EX for 4 cycles and completes on the 5th cycle
     `MUL_PROP(mulh_5cycle_stall,
               ($rose(is_mulh_op && intf.ex_mult_en)) |-> ((!intf.ex_valid)[*4] ##1 (intf.ex_valid && intf.ex_wb_we)),
               "MULH/MULHSU/MULHU did not stall EX for 4 cycles and complete on the 5th cycle")
+
+    `MUL_PROP(div_latency_range,
+              ($rose(is_div_op && intf.ex_alu_en)) |-> ((!intf.ex_valid)[*2:34] ##1 (intf.ex_valid && intf.ex_wb_we)),
+              "DIV/DIVU/REM/REMU latency was not within 3..35 cycles")
 `endif 
 
 endmodule : mul_sva
