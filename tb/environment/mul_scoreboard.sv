@@ -55,6 +55,13 @@ class mul_scoreboard extends uvm_scoreboard;
              (act_item.wb_we     === exp_item.wb_we)     &&
              (act_item.wb_waddr  === exp_item.wb_waddr);
 
+        if (act_item.op inside {DIV, DIVU, REM, REMU}) begin 
+            if (!(act_item.latency inside {[3:35]})) begin   
+                ok = 0;                                      
+                `uvm_error("MUL_SCB", $sformatf("DIV/REM latency out of range [3..35]: op=%s latency=%0d cycles", act_item.op.name(), act_item.latency)) 
+            end                                              
+        end    
+
         if (op_count.exists(act_item.op)) op_count[act_item.op]++;
         else                              op_count[act_item.op] = 1;
 
