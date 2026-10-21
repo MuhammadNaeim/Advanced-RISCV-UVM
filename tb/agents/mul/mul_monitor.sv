@@ -6,6 +6,7 @@ class mul_monitor extends monitor_base#(mul_seq_item);
     protected logic [31:0] ex_instr; 
     protected logic [31:0] ex_pc;    
     protected bit          ex_instr_valid;
+    protected int unsigned ex_cycles;
 
     int unsigned num_items; 
 
@@ -18,8 +19,13 @@ class mul_monitor extends monitor_base#(mul_seq_item);
 
         if (vif.mon_cb.rst_n !== 1'b1) begin 
             ex_instr_valid = 0; 
+            ex_cycles      = 0;
             return; 
         end
+
+        if (ex_instr_valid) begin 
+            ex_cycles++;          
+        end                 
 
         if (vif.mon_cb.ex_valid === 1'b1) begin 
             if (vif.mon_cb.ex_mult_en === 1'b1 || 
@@ -30,18 +36,21 @@ class mul_monitor extends monitor_base#(mul_seq_item);
                     publish_item(); 
             end 
             ex_instr_valid = 0; 
+            ex_cycles      = 0;
         end 
 
         if (vif.mon_cb.id_valid === 1'b1) begin 
             ex_instr       = vif.mon_cb.id_instr; 
             ex_pc          = vif.mon_cb.id_pc;   
             ex_instr_valid = 1; 
+            ex_cycles      = 0;
         end 
     endtask : collect_txn 
 
     virtual function void handle_reset(uvm_phase phase); 
         super.handle_reset(phase); 
         ex_instr_valid = 0; 
+        ex_cycles      = 0;
     endfunction : handle_reset 
 
     protected virtual function void publish_item(); 
@@ -70,6 +79,7 @@ class mul_monitor extends monitor_base#(mul_seq_item);
         item.result   = vif.mon_cb.ex_wb_wdata; 
         item.wb_we    = vif.mon_cb.ex_wb_we; 
         item.wb_waddr = vif.mon_cb.ex_wb_waddr; 
+        item.latency  = ex_cycles;
 
         num_items++;
         `uvm_info("MUL_MON", {"Observed: ", item.convert2string()}, UVM_HIGH) 
