@@ -79,4 +79,23 @@ package mul_coverage_pkg;
 
     endgroup : mul_covgp 
 
+     covergroup multicycle_hazard_cg with function sample( 
+        input instr_e     producer_op,                    
+        input bit [1:0]   raw_dep_slot                    
+    );                                                    
+        option.per_instance = 1;                          
+        cp_mulh_op : coverpoint producer_op {             
+            bins mulh   = {MULH};                         
+            bins mulhsu = {MULHSU};                       
+            bins mulhu  = {MULHU};                        
+        }                                                 
+        cp_raw_slot : coverpoint raw_dep_slot {           
+            bins dep_rs1  = {2'b01};                      
+            bins dep_rs2  = {2'b10};                      
+            bins dep_both = {2'b11};                      
+        }                                                 
+
+        cx_mulh_raw_hazard : cross cp_mulh_op, cp_raw_slot; 
+    endgroup : multicycle_hazard_cg    
+
 endpackage : mul_coverage_pkg 
