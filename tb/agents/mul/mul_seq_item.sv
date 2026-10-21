@@ -20,8 +20,8 @@ class mul_seq_item extends uvm_sequence_item;
 
     // one-line print used in all messages
     virtual function string convert2string();
-        return $sformatf("%-6s rd=x%0d rs1_val=0x%08h rs2_val=0x%08h result=0x%08h (instr=0x%08h we=%0b waddr=%0d)",
-                         op.name(), rd, rs1_val, rs2_val, result, instr.raw, wb_we, wb_waddr);
+        return $sformatf("%-6s rd=x%0d rs1_val=0x%08h rs2_val=0x%08h result=0x%08h (instr=0x%08h we=%0b waddr=%0d lat=%0d)",
+                         op.name(), rd, rs1_val, rs2_val, result, instr.raw, wb_we, wb_waddr, latency); 
     endfunction : convert2string
 
     // field copy (used by clone() in the predictor)
