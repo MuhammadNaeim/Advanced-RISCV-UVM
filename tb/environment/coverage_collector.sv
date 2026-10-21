@@ -32,6 +32,7 @@ class coverage_collector extends uvm_component;
     reg_file_covgp       rf_cg;
     mul_covgp           mul_cg;
     multicycle_hazard_cg mul_haz_cg; 
+    div_latency_cg      div_lat_cg;
     alu_covgp           alu_cg;
 
     int unsigned mul_sampled;
@@ -43,6 +44,7 @@ class coverage_collector extends uvm_component;
         data_cg  = new();
         mul_cg   = new();
         mul_haz_cg = new();
+        div_lat_cg = new();
         alu_cg = new();
         rf_cg    = new();
     endfunction : new
@@ -196,6 +198,9 @@ class coverage_collector extends uvm_component;
                 continue;
             mul_sampled++;
             mul_cg.sample(item.op, item.rs1_val, item.rs2_val, item.result);
+            if (item.op inside {DIV, DIVU, REM, REMU}) begin 
+                div_lat_cg.sample(item.op, item.latency);    
+            end    
         end
     endtask : mul_sample
 
@@ -216,7 +221,8 @@ class coverage_collector extends uvm_component;
     virtual function void report_phase(uvm_phase phase);
         super.report_phase(phase);
         `uvm_info("ALU_COV",$sformatf("Sampled=%0d coverage=%0.2f%%",alu_sampled,alu_cg.get_inst_coverage()),UVM_LOW)
-        `uvm_info("MUL_COV", $sformatf("Sampled=%0d mul_cg=%0.2f%% mul_haz_cg=%0.2f%%", mul_sampled, mul_cg.get_inst_coverage(), mul_haz_cg.get_inst_coverage()), UVM_LOW)
+        `uvm_info("MUL_COV", $sformatf("Sampled=%0d mul_cg=%0.2f%% mul_haz_cg=%0.2f%% div_lat_cg=%0.2f%%", mul_sampled, mul_cg.get_inst_coverage(), 
+                               mul_haz_cg.get_inst_coverage(), div_lat_cg.get_inst_coverage()), UVM_LOW)    
     endfunction : report_phase
 
     protected task rf_sample();
