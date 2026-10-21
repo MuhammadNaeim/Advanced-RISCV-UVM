@@ -98,4 +98,25 @@ package mul_coverage_pkg;
         cx_mulh_raw_hazard : cross cp_mulh_op, cp_raw_slot; 
     endgroup : multicycle_hazard_cg    
 
+  covergroup div_latency_cg with function sample(       
+        input instr_e      op,                            
+        input int unsigned latency                        
+    );                                                    
+        option.per_instance = 1;                          
+        cp_div_op : coverpoint op {                       
+            bins div  = {DIV};                            
+            bins divu = {DIVU};                           
+            bins rem  = {REM};                            
+            bins remu = {REMU};                           
+        }                                                 
+        cp_latency : coverpoint latency {                 
+            bins lat_3     = {3};                         
+            bins lat_4_10  = {[4:10]};                    
+            bins lat_11_20 = {[11:20]};                   
+            bins lat_21_34 = {[21:34]};                   
+            bins lat_35    = {35};                        
+        }                                                 
+        cx_div_latency : cross cp_div_op, cp_latency;     
+    endgroup : div_latency_cg 
+
 endpackage : mul_coverage_pkg 
