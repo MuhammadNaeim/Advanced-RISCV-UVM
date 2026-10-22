@@ -118,5 +118,31 @@ package mul_coverage_pkg;
         }                                                 
         cx_div_latency : cross cp_div_op, cp_latency;     
     endgroup : div_latency_cg 
+  covergroup multicycle_branch_cg with function sample( 
+        input instr_e mc_op,                              
+        input int     br_dist,                            
+        input bit     has_raw                             
+    );                                                    
+        option.per_instance = 1;                          
+        cp_mc_op : coverpoint mc_op {                     
+            bins mulh   = {MULH};                         
+            bins mulhsu = {MULHSU};                       
+            bins mulhu  = {MULHU};                        
+            bins div    = {DIV};                          
+            bins divu   = {DIVU};                         
+            bins rem    = {REM};                          
+            bins remu   = {REMU};                         
+        }                                                 
+        cp_br_dist : coverpoint br_dist {                 
+            bins dist_1 = {1};                            
+            bins dist_2 = {2};                            
+        }                                                 
+        cp_has_raw : coverpoint has_raw {                 
+            bins no_raw  = {1'b0};                        
+            bins with_raw = {1'b1};                       
+        }                                                 
+
+        cx_mc_branch : cross cp_mc_op, cp_br_dist, cp_has_raw; 
+    endgroup : multicycle_branch_cg   
 
 endpackage : mul_coverage_pkg 
