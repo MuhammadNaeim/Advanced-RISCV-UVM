@@ -30,6 +30,7 @@ package test_pkg;
 	`include "div_seq.sv"
 	`include "div_corner_seq.sv"
 	`include "obi_waitstate_seq.sv"
+	`include "ctrl_mix_seq.sv"
 
 	`include "virtual_seq_base.sv"
 	`include "virtual_seq_random.sv"
@@ -38,6 +39,7 @@ package test_pkg;
 	`include "virtual_seq_div.sv" 
 	// `include "virtual_seq_div_corner.sv" 
 	`include "virtual_seq_obi_waitstate.sv"
+	`include "virtual_seq_multicycle_branch.sv"
 
 	`include "environment.sv"
 
@@ -47,6 +49,7 @@ package test_pkg;
 	`include "test_mul.sv" 
 	`include "test_div.sv" 
 	// `include "test_div_corner.sv" 
+	`include "test_multicycle_branch.sv"
 	`include "test_obi_waitstate.sv"
 	`include "test_error.sv"
 
