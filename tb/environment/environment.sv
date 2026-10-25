@@ -98,6 +98,9 @@ class environment extends uvm_env;
 		vsqr.instr_sqr = instr_agt.sqr;
 		vsqr.data_sqr  = data_agt.sqr;
 		vsqr.rst_sqr   = rst_agt.rst_sqr;
+
+			//connect alu mon
+		alu_agt.mon_ap.connect(pdt.alu_imp);
 	endfunction : connect_phase
 
 endclass : environment
