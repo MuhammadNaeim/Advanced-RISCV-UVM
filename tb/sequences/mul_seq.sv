@@ -193,6 +193,14 @@ class instruction_seq_mul extends uvm_sequence#(instruction_seq_item);
             load_reg(5'd1, corners[i]);
             load_reg(5'd2, corners[j]);
             send_mul_op(mul_ops[op_i], 5'd3, 5'd1, 5'd2);
+
+            if (mul_ops[op_i] inside {MULH, MULHSU, MULHU} && completed_txns < num_txns) begin
+                case (j % 3)                                                                   
+                    0: send_mul_op(MUL, 5'd4, 5'd3, 5'd1); 
+                    1: send_mul_op(MUL, 5'd4, 5'd1, 5'd3); 
+                    2: send_mul_op(MUL, 5'd4, 5'd3, 5'd3); 
+                endcase                                                                        
+            end          
         end
 
         // Randomized MUL/MULH/MULHSU/MULHU operations with corner & random operands
@@ -201,6 +209,14 @@ class instruction_seq_mul extends uvm_sequence#(instruction_seq_item);
             load_reg(rs1_reg, operand_a_val);
             load_reg(rs2_reg, operand_b_val);
             send_mul_op(mul_op, rd_reg, rs1_reg, rs2_reg);
+
+            if ((mul_op inside {MULH, MULHSU, MULHU}) && (rd_reg != 5'd0) && (completed_txns < num_txns)) begin 
+                case (completed_txns % 3)                                                     
+                    0: send_mul_op(MUL, rs1_reg, rd_reg, rs2_reg);
+                    1: send_mul_op(MUL, rs1_reg, rs2_reg, rd_reg);
+                    2: send_mul_op(MUL, rs1_reg, rd_reg, rd_reg); 
+                endcase                                                                        
+            end          
         end
 
         `uvm_info(

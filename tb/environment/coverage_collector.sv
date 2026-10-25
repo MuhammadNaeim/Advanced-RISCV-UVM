@@ -31,6 +31,9 @@ class coverage_collector extends uvm_component;
     data_covgp         data_cg;
     reg_file_covgp       rf_cg;
     mul_covgp           mul_cg;
+    multicycle_hazard_cg mul_haz_cg; 
+    div_latency_cg      div_lat_cg;
+    multicycle_branch_cg mc_br_cg;
     alu_covgp           alu_cg;
 
     int unsigned mul_sampled;
@@ -41,6 +44,9 @@ class coverage_collector extends uvm_component;
         instr_cg = new();
         data_cg  = new();
         mul_cg   = new();
+        mul_haz_cg = new();
+        div_lat_cg = new();
+        mc_br_cg   = new(); 
         alu_cg = new();
         rf_cg    = new();
     endfunction : new
@@ -115,12 +121,21 @@ class coverage_collector extends uvm_component;
         bit rs2_used;
         bit imm_used;
         bit shamt_used;
+        bit prev_was_mulh = 0;         
+        instr_e prev_mulh_op;          
+        logic [4:0] prev_mulh_rd = 0;  
+        int mc_age = 0;                
+        instr_e last_mc_op;            
+        logic [4:0] last_mc_rd = 0;    
 
         forever begin
           instr_fifo.get(item);
 
-          if (in_reset)
-            continue;
+            if (in_reset) begin
+                prev_was_mulh = 0;  
+                mc_age        = 0;
+                continue;
+            end
 
           inst = item.data;
 
@@ -132,6 +147,32 @@ class coverage_collector extends uvm_component;
           rs2_used   = has_rs2(op);
           imm_used   = has_imm(op);
           shamt_used = has_shamt(op);
+
+          if (prev_was_mulh && (prev_mulh_rd != 5'd0)) begin
+              bit match_rs1 = rs1_used && (inst[19:15] == prev_mulh_rd); 
+              bit match_rs2 = rs2_used && (inst[24:20] == prev_mulh_rd); 
+              if (match_rs1 || match_rs2) begin                          
+                  mul_haz_cg.sample(prev_mulh_op, {match_rs2, match_rs1}); 
+              end                                                        
+          end                                                            
+          prev_was_mulh = (op inside {MULH, MULHSU, MULHU});             
+          prev_mulh_op  = op;                                            
+          prev_mulh_rd  = inst[11:7];     
+
+          if (mc_age inside {1, 2} && group_op == BRANCH) begin                          
+              bit raw_dep = (last_mc_rd != 5'd0) &&                                      
+                            ((inst[19:15] == last_mc_rd) || (inst[24:20] == last_mc_rd));
+              mc_br_cg.sample(last_mc_op, mc_age, raw_dep);                              
+              mc_age = 0;                                                                
+          end else if (op inside {MULH, MULHSU, MULHU, DIV, DIVU, REM, REMU}) begin      
+              mc_age     = 1;                                                            
+              last_mc_op = op;                                                           
+              last_mc_rd = inst[11:7];                                                   
+          end else if (mc_age == 1) begin                                                
+              mc_age = 2;                                                                
+          end else begin                                                                 
+              mc_age = 0;                                                                
+          end         
 
           imm   = get_imm_value(inst, op);
           shamt = inst[24:20];
@@ -178,6 +219,9 @@ class coverage_collector extends uvm_component;
                 continue;
             mul_sampled++;
             mul_cg.sample(item.op, item.rs1_val, item.rs2_val, item.result);
+            if (item.op inside {DIV, DIVU, REM, REMU}) begin 
+                div_lat_cg.sample(item.op, item.latency);    
+            end    
         end
     endtask : mul_sample
 
@@ -198,7 +242,8 @@ class coverage_collector extends uvm_component;
     virtual function void report_phase(uvm_phase phase);
         super.report_phase(phase);
         `uvm_info("ALU_COV",$sformatf("Sampled=%0d coverage=%0.2f%%",alu_sampled,alu_cg.get_inst_coverage()),UVM_LOW)
-        `uvm_info("MUL_COV", $sformatf("MUL_NO_COVERGROUP defined: covergroup disabled, %0d items sampled", mul_sampled), UVM_NONE)
+        `uvm_info("MUL_COV", $sformatf("Sampled=%0d mul_cg=%0.2f%% mul_haz_cg=%0.2f%% div_lat_cg=%0.2f%% mc_br_cg=%0.2f%%", mul_sampled, mul_cg.get_inst_coverage(), 
+                               mul_haz_cg.get_inst_coverage(), div_lat_cg.get_inst_coverage(), mc_br_cg.get_inst_coverage()), UVM_LOW)   
     endfunction : report_phase
 
     protected task rf_sample();
