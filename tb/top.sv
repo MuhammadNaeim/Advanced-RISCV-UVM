@@ -13,9 +13,10 @@ import reg_file_pkg::*;
 
 module top;
 	logic clk;
+	logic fetch_enable_i = 1'b0;
 
 	// interfaces
-	instruction_if instr_if(clk);
+	instruction_if instr_if(clk, fetch_enable_i);
 	data_if 	    data_if(clk);
 	reset_if         rst_if(clk);
 	debug_if         dbg_if(clk);
@@ -39,7 +40,7 @@ module top;
 	    .scan_cg_en_i             (1'b0),
 
 	    // Special control signals
-	    .fetch_enable_i           (1'b1),
+	    .fetch_enable_i           (fetch_enable_i),
 	    .pulp_clock_en_i          (1'b0),
 	    .core_sleep_o             (),
 
@@ -127,7 +128,8 @@ module top;
 
 		fork
 			reset();
-			run_test("test_corner");
+            exercise_fetch_enable();
+			run_test("test_misaligned");
 		join
 
 	end
@@ -144,5 +146,36 @@ module top;
 		repeat(3) @(posedge clk);
 		rst_if.rst_n <= 1'b1;
 	endtask : reset
+
+	task automatic exercise_fetch_enable();
+		forever begin
+			@(posedge rst_if.rst_n);
+
+			repeat (2) begin
+				@(negedge clk);
+				if (instr_if.instr_req_o) begin
+					$error("Instruction fetch started while fetch_enable_i was low");
+				end
+			end
+
+			if (rst_if.rst_n) begin
+				@(negedge clk);
+				fetch_enable_i = 1'b1;
+				@(negedge clk);
+				fetch_enable_i = 1'b0;
+
+				fork
+					begin
+						wait (instr_if.instr_req_o && instr_if.instr_gnt_i);
+						$display("fetch_enable_i pulse enabled instruction fetch at %0t", $time);
+					end
+					begin
+						@(negedge rst_if.rst_n);
+					end
+				join_any
+				disable fork;
+			end
+		end
+	endtask : exercise_fetch_enable
 
 endmodule

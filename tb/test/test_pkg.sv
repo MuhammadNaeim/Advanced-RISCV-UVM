@@ -25,6 +25,7 @@ package test_pkg;
 	`include "uvm_macros.svh"
 
 	`include "lsu_corner_seq.sv"
+	`include "lsu_misaligned_seq.sv"
 	`include "random_seq.sv"
 	`include "mul_seq.sv"
 	`include "div_seq.sv"
@@ -34,9 +35,9 @@ package test_pkg;
 	`include "virtual_seq_base.sv"
 	`include "virtual_seq_random.sv"
 	`include "virtual_seq_corner.sv"
+	`include "virtual_seq_misaligned.sv"
 	`include "virtual_seq_mul.sv" 
 	`include "virtual_seq_div.sv" 
-	// `include "virtual_seq_div_corner.sv" 
 	`include "virtual_seq_obi_waitstate.sv"
 
 	`include "environment.sv"
@@ -44,10 +45,10 @@ package test_pkg;
 	`include "test_base.sv"
 	`include "test_random.sv"
 	`include "test_corner.sv"
+	`include "test_error.sv"
+	`include "test_misaligned.sv"
 	`include "test_mul.sv" 
 	`include "test_div.sv" 
-	// `include "test_div_corner.sv" 
 	`include "test_obi_waitstate.sv"
-	`include "test_error.sv"
 
 endpackage : test_pkg

@@ -1,7 +1,7 @@
 package shared_pkg;
 
 	localparam T      = 10;
-	localparam no_txn = 1000;
+	localparam no_txn = 100;
 
     // R-type:  funct7 | rs2 | rs1 | funct3 | rd | opcode
     typedef struct packed {

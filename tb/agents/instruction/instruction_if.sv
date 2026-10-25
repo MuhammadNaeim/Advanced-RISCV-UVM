@@ -1,6 +1,6 @@
 import shared_pkg::*;
 
-interface instruction_if (input logic clk);
+interface instruction_if (input logic clk, input logic fetch_enable_i);
 
     bit [31:0] instr_addr_o;
     bit        instr_req_o;
@@ -17,6 +17,7 @@ interface instruction_if (input logic clk);
         output instr_rdata_i;
         input  instr_addr_o;
         input  instr_req_o;
+        input  fetch_enable_i;
     endclocking
 
     // Monitor
