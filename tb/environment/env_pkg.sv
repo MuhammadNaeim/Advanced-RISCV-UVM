@@ -24,6 +24,7 @@ package env_pkg;
 	`include "predictor.sv"
 	`include "mul_pending_q.sv"
 	`include "mul_scoreboard.sv"
+	`include "alu_pending_q.sv"
 	`include "alu_scoreboard.sv"
 	`include "scoreboard.sv"
 
