@@ -24,6 +24,11 @@ class scoreboard extends uvm_scoreboard;
     mul_pending_q mul_pend;
     int mul_correct, mul_error;
 
+    uvm_analysis_imp_alu_exp #(alu_seq_item, scoreboard) alu_exp_imp;
+    uvm_analysis_imp_alu_act #(alu_seq_item, scoreboard) alu_act_imp; 
+    alu_pending_q alu_pend;                                           
+    int alu_correct, alu_error;     
+
     // vars
     int correct, error;
     int rf_correct, rf_error;
@@ -57,6 +62,10 @@ class scoreboard extends uvm_scoreboard;
         mul_exp_imp = new("mul_exp_imp", this);
         mul_act_imp = new("mul_act_imp", this);
         mul_pend    = new();
+
+        alu_exp_imp = new("alu_exp_imp", this); 
+        alu_act_imp = new("alu_act_imp", this); 
+        alu_pend    = new();   
     endfunction
 
     virtual function void connect_phase(uvm_phase phase);
@@ -75,6 +84,7 @@ class scoreboard extends uvm_scoreboard;
             rf_act_fifo.flush();
             rf_exp_fifo.flush();
             mul_pend.flush();
+            alu_pend.flush(); 
             foreach (ref_reg_file[i]) ref_reg_file[i] = 32'b0;
             rst_event.trigger();
             `uvm_info("SCB_RST", "Scoreboard pipeline FIFOs flushed due to reset", UVM_HIGH)
@@ -227,8 +237,30 @@ class scoreboard extends uvm_scoreboard;
         end
     endfunction : mul_check
 
+    virtual function void write_alu_act(alu_seq_item act_item); 
+        alu_seq_item exp_item; 
+        if (!alu_pend.take(act_item, exp_item)) begin 
+            alu_error++; 
+            `uvm_error("ALU_SCB_FAIL", $sformatf("ACTUAL ALU/CTRL op with no EXPECTED (pc=0x%08h instr=0x%08h): %s", act_item.pc, act_item.instr.raw, act_item.convert2string())) 
+            return; 
+        end 
+        alu_check(exp_item, act_item); 
+    endfunction : write_alu_act 
+
+    protected function void alu_check(alu_seq_item alu_exp_item, alu_seq_item alu_act_item); 
+        if (alu_exp_item.compare(alu_act_item)) begin 
+            alu_correct++; 
+            `uvm_info("ALU_SCB_PASS", $sformatf("Match! %s", alu_act_item.convert2string()), UVM_FULL) 
+        end 
+        else begin 
+            alu_error++; 
+            `uvm_error("ALU_SCB_FAIL", $sformatf("Mismatch: op=%s rd=x%0d rs1=0x%08h rs2=0x%08h expected=0x%08h actual=0x%08h\nExpected: %s\nActual  : %s", alu_act_item.op.name(), alu_act_item.rd, alu_act_item.rs1_val, alu_act_item.rs2_val, alu_exp_item.result, alu_act_item.result, alu_exp_item.convert2string(), alu_act_item.convert2string())) 
+        end 
+    endfunction : alu_check 
+
     virtual function void report_phase(uvm_phase phase);
         super.report_phase(phase);
+        `uvm_info("ALU_SCB", $sformatf("ALU/CTRL Checked : %0d   PASS : %0d   FAIL : %0d", alu_correct + alu_error, alu_correct, alu_error), UVM_NONE) 
         `uvm_info("MUL_SCB", $sformatf("RV32M Checked : %0d   PASS : %0d   FAIL : %0d", mul_correct + mul_error, mul_correct, mul_error), UVM_NONE)
     endfunction : report_phase
 
