@@ -54,6 +54,7 @@ class predictor extends uvm_component;
         data_seq_item data_txn;
         reg_file_seq_item exp_rf;
         mul_seq_item      exp_mul;
+        alu_seq_item      exp_alu;
 
         bit [31:0] sign_extended_imm;
         bit [31:0] rs1_value;
@@ -201,6 +202,29 @@ class predictor extends uvm_component;
         if (group == JUMP) begin
             res = item.addr + 4; // Return address
         end
+
+        if (group inside {ALU_R, ALU_I, SHIFT, UPPER, BRANCH, JUMP}) begin 
+            logic [31:0] alu_res, alu_target; 
+            logic        alu_cmp;             
+            exp_alu                  = alu_seq_item::type_id::create("exp_alu"); 
+            exp_alu.instr            = data;                                     
+            exp_alu.op               = op;                                       
+            exp_alu.rd               = rd;                                       
+            exp_alu.pc               = item.addr;                                
+            exp_alu.rs1_val          = rs1_value;                                
+            exp_alu.rs2_val          = rs2_value;                                
+            exp_alu.prediction_valid = alu_model_pkg::predict_alu(               
+                op, data.raw, item.addr, rs1_value, rs2_value,                   
+                alu_res, alu_target, alu_cmp                                     
+            );                                                                   
+            exp_alu.result           = alu_res;                                  
+            exp_alu.jump_target      = alu_target;                               
+            exp_alu.cmp_result       = alu_cmp;                                  
+            exp_alu.wb_we            = !alu_model_pkg::is_branch(op);            
+            exp_alu.wb_waddr         = {1'b0, rd};                               
+            exp_alu.wb_data          = alu_res;                                  
+            alu_ap.write(exp_alu);                                               
+        end 
 
         // -------------------------------------------------------------
         // 3. Update Register File State & Send Expected Output to SCB
