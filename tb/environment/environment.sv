@@ -92,10 +92,7 @@ class environment extends uvm_env;
 		rst_agt.rst_ap.connect(scb.rst_imp);
 		rst_agt.rst_ap.connect(rf_scb.rst_imp);
 
-        pdt.alu_ap.connect(alu_scb.alu_exp_exp);
-        alu_agt.mon_ap.connect(alu_scb.alu_act_exp);
         rst_agt.rst_ap.connect(alu_scb.rst_imp);
-		rst_agt.rst_ap.connect(alu_scb.rst_imp); 
 		rst_agt.rst_ap.connect(mul_scb.rst_imp);
 		
 
@@ -105,8 +102,6 @@ class environment extends uvm_env;
 		vsqr.data_sqr  = data_agt.sqr;
 		vsqr.rst_sqr   = rst_agt.rst_sqr;
 
-			//connect alu mon
-		alu_agt.mon_ap.connect(pdt.alu_imp);
-	endfunction : connect_phase
+		endfunction : connect_phase
 
 endclass : environment
