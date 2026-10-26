@@ -76,11 +76,15 @@ class environment extends uvm_env;
 		pdt.rf_ap.connect(scb.rf_exp_exp);
 		pdt.mul_ap.connect(scb.mul_exp_imp);
 		mul_agt.mon_ap.connect(scb.mul_act_imp);
+		pdt.alu_ap.connect(scb.alu_exp_imp);     
+		alu_agt.mon_ap.connect(scb.alu_act_imp); 
 
 		// mini_scb
 		rf_agt.mon_ap.connect(rf_scb.analysis_export);
 		pdt.mul_ap.connect(mul_scb.mul_exp_imp);
 		mul_agt.mon_ap.connect(mul_scb.mul_act_imp);
+		pdt.alu_ap.connect(alu_scb.alu_exp_imp);     
+		alu_agt.mon_ap.connect(alu_scb.alu_act_imp); 
 
 		// rst
 		rst_agt.rst_ap.connect(cov.rst_imp);
@@ -91,7 +95,9 @@ class environment extends uvm_env;
         pdt.alu_ap.connect(alu_scb.alu_exp_exp);
         alu_agt.mon_ap.connect(alu_scb.alu_act_exp);
         rst_agt.rst_ap.connect(alu_scb.rst_imp);
+		rst_agt.rst_ap.connect(alu_scb.rst_imp); 
 		rst_agt.rst_ap.connect(mul_scb.rst_imp);
+		
 
 
 		// connect virtual sequencer to agent sequencers
