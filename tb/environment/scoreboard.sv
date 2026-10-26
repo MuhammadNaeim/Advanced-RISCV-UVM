@@ -237,6 +237,10 @@ class scoreboard extends uvm_scoreboard;
         end
     endfunction : mul_check
 
+    virtual function void write_alu_exp(alu_seq_item item); 
+        alu_pend.add(item); 
+    endfunction : write_alu_exp 
+
     virtual function void write_alu_act(alu_seq_item act_item); 
         alu_seq_item exp_item; 
         if (!alu_pend.take(act_item, exp_item)) begin 
