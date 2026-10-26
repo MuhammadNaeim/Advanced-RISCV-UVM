@@ -1,10 +1,8 @@
 `uvm_analysis_imp_decl(_instr)
 `uvm_analysis_imp_decl(_rst)
-`uvm_analysis_imp_decl(_alu)
 
 class predictor extends uvm_component;
     `uvm_component_utils(predictor)
-    `uvm_analysis_imp_alu#(alu_seq_item, predictor) alu_imp;
     // Analysis imps
     uvm_analysis_imp_instr#(instruction_seq_item, predictor) instr_imp;
     uvm_analysis_imp_rst  #(reset_item,           predictor) rst_imp;
@@ -37,7 +35,6 @@ class predictor extends uvm_component;
         rf_ap     = new("rf_ap", this);
         mul_ap    = new("mul_ap", this);
         alu_ap    = new("alu_ap", this);
-        alu_imp = new("alu_imp", this);
 
         shadow_data_mem = new();
     endfunction
@@ -337,35 +334,6 @@ class predictor extends uvm_component;
     endfunction
 
 
-    virtual function void write_alu(alu_seq_item item);
-    alu_seq_item exp_item;
-
-    if (in_reset)
-        return;
-
-    if (!$cast(exp_item, item.clone()))
-        `uvm_fatal("ALU_COPY", "Clone failed")
-
-    exp_item.prediction_valid = alu_model_pkg::predict_alu(
-        item.op,
-        item.instr.raw,
-        item.pc,
-        item.rs1_val,
-        item.rs2_val,
-        exp_item.result,
-        exp_item.jump_target,
-        exp_item.cmp_result
-    );
-
-    if (!exp_item.prediction_valid)
-        `uvm_error("PRED_ALU", "ALU prediction failed")
-
-    exp_item.wb_we    = !alu_model_pkg::is_branch(item.op);
-    exp_item.wb_waddr = {1'b0, item.instr.r_type.rd};
-    exp_item.wb_data  = exp_item.result;
-
-    alu_ap.write(exp_item);
-endfunction
 
     
 endclass : predictor
