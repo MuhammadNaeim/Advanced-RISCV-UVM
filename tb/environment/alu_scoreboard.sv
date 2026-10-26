@@ -1,196 +1,106 @@
-`uvm_analysis_imp_decl(_alu_act)
-`uvm_analysis_imp_decl(_alu_exp)
+class alu_scoreboard extends uvm_scoreboard; 
+    `uvm_component_utils(alu_scoreboard) 
 
-`uvm_analysis_imp_decl(_main_alu_act)
-`uvm_analysis_imp_decl(_main_alu_exp)
+    uvm_analysis_imp_alu_exp#(alu_seq_item, alu_scoreboard) alu_exp_imp; 
+    uvm_analysis_imp_alu_act#(alu_seq_item, alu_scoreboard) alu_act_imp; 
+    uvm_analysis_imp_rst    #(reset_item,   alu_scoreboard) rst_imp;     
 
+    alu_pending_q pend; 
 
-class alu_scoreboard extends uvm_scoreboard;
-  `uvm_component_utils(alu_scoreboard)
-  uvm_analysis_imp_alu_act#(alu_seq_item,alu_scoreboard) alu_act_exp;
-  uvm_analysis_imp_alu_exp#(alu_seq_item,alu_scoreboard) alu_exp_exp;
-  uvm_analysis_imp_rst#(reset_item,alu_scoreboard) rst_imp;
+    int unsigned pass_count;        
+    int unsigned fail_count;        
+    int unsigned unmatched_act;     
+    int unsigned op_count[instr_e]; 
 
-  uvm_analysis_imp_main_alu_act #(alu_seq_item, scoreboard) alu_act_imp;
-  uvm_analysis_imp_main_alu_exp #(alu_seq_item, scoreboard) alu_exp_imp;
+    function new(string name = "alu_scoreboard", uvm_component parent = null); 
+        super.new(name, parent); 
+    endfunction : new 
 
-  
+    virtual function void build_phase(uvm_phase phase); 
+        super.build_phase(phase); 
+        alu_exp_imp = new("alu_exp_imp", this); 
+        alu_act_imp = new("alu_act_imp", this); 
+        rst_imp     = new("rst_imp",     this); 
+        pend        = new();                    
+    endfunction : build_phase 
 
-alu_seq_item alu_actual_q[$];
-alu_seq_item alu_expected_q[$];
+    // EXPECTED from the predictor: keep it until its ACTUAL arrives
+    virtual function void write_alu_exp(alu_seq_item item); 
+        pend.add(item); 
+    endfunction : write_alu_exp 
 
-int unsigned alu_correct;
-int unsigned alu_error;
-  
-  alu_seq_item actual[$],expected[$];
-  int unsigned correct,error;
-  function new(string name="alu_scoreboard",uvm_component parent=null); super.new(name,parent); endfunction
-  virtual function void build_phase(uvm_phase phase);
-    super.build_phase(phase);
-    alu_act_exp=new("alu_act_exp",this); alu_exp_exp=new("alu_exp_exp",this); rst_imp=new("rst_imp",this);
+    // ACTUAL from the monitor: find its EXPECTED and compare
+    virtual function void write_alu_act(alu_seq_item act_item); 
+        alu_seq_item exp_item; 
+        if (!pend.take(act_item, exp_item)) begin 
+            unmatched_act++; 
+            `uvm_error("ALU_SCB", $sformatf("ACTUAL ALU/CTRL op with no EXPECTED (pc=0x%08h instr=0x%08h): %s", act_item.pc, act_item.instr.raw, act_item.convert2string())) 
+            return; 
+        end 
+        compare(exp_item, act_item); 
+    endfunction : write_alu_act 
 
-    alu_act_imp = new("alu_act_imp", this);
-    alu_exp_imp = new("alu_exp_imp", this);
+    virtual function void write_rst(reset_item rst_item); 
+        if (rst_item.reset_state == 1'b0) pend.flush(); 
+    endfunction : write_rst 
 
-    
-  endfunction
-  virtual function void write_alu_act(alu_seq_item t);
-    alu_seq_item copy;
-    if(!$cast(copy,t.clone())) `uvm_fatal("ALU_COPY","Clone failed")
-    actual.push_back(copy); check_pairs();
-  endfunction
-  virtual function void write_alu_exp(alu_seq_item t);
-    alu_seq_item copy;
-    if(!$cast(copy,t.clone())) `uvm_fatal("ALU_COPY","Clone failed")
-    expected.push_back(copy); check_pairs();
-  endfunction
-  protected function void check_pairs();
-    alu_seq_item a,e;
-    bit match;
-    while(actual.size()!=0 && expected.size()!=0) begin
-      a=actual.pop_front(); e=expected.pop_front();
-      match=e.prediction_valid && (a.instr.raw===e.instr.raw) && (a.pc===e.pc) &&
-        (a.op==e.op) && (a.result===e.result);
-      if(alu_model_pkg::is_branch(a.op)) begin
-        match &= (a.cmp_result===e.cmp_result) && (a.wb_we===1'b0);
-        match &= (a.jump_target===e.jump_target);
-      end else begin
-        match &= (a.wb_we===e.wb_we) && (a.wb_waddr===e.wb_waddr) && (a.wb_data===e.wb_data);
-        if(alu_model_pkg::is_jump(a.op))
-          match &= ((a.jump_target&32'hffff_fffe)===e.jump_target);
-      end
-      if(match) correct++;
-      else begin
-        error++;
-        `uvm_error("ALU_FAIL",$sformatf("Actual: %s\nExpected: %s",a.convert2string(),e.convert2string()))
-      end
-    end
-  endfunction
-  virtual function void write_rst(reset_item t);
-    if(t.reset_state===1'b0) begin actual.delete(); expected.delete(); end
-    alu_actual_q.delete();
-    alu_expected_q.delete();
-  endfunction
-  virtual function void check_phase(uvm_phase phase);
-    super.check_phase(phase); check_pairs();
-    if(actual.size()!=0 || expected.size()!=0)
-      `uvm_error("ALU_PENDING",$sformatf("Unpaired actual=%0d expected=%0d",actual.size(),expected.size()))
-    if(correct+error==0) `uvm_warning("ALU_EMPTY","No ALU/control operation checked")
-  endfunction
-  virtual function void report_phase(uvm_phase phase);
-    super.report_phase(phase);
-    
-    `uvm_info("ALU_SCB",$sformatf("Checked=%0d PASS=%0d FAIL=%0d",correct+error,correct,error),UVM_LOW)
-    `uvm_info(
-    "MAIN_ALU_SUMMARY",
-    $sformatf(
-        "ALU Checked=%0d PASS=%0d FAIL=%0d",
-        alu_correct + alu_error,
-        alu_correct,
-        alu_error
-    ),
-    UVM_NONE
-)
-  endfunction
+    protected virtual function void compare(alu_seq_item exp_item, alu_seq_item act_item); 
+        bit ok; 
 
+        ok = exp_item.prediction_valid              && 
+             (act_item.instr.raw === exp_item.instr.raw) && 
+             (act_item.pc        === exp_item.pc)        && 
+             (act_item.op        === exp_item.op)        && 
+             (act_item.result    === exp_item.result);      
 
-  virtual function void write_main_alu_act(alu_seq_item item);
-    alu_seq_item copied_item;
+        if (alu_model_pkg::is_branch(act_item.op)) begin 
+            ok &= (act_item.cmp_result  === exp_item.cmp_result)  && 
+                  (act_item.jump_target === exp_item.jump_target) && 
+                  (act_item.wb_we       === 1'b0);                   
+        end else begin 
+            ok &= (act_item.wb_we    === exp_item.wb_we)    && 
+                  (act_item.wb_waddr === exp_item.wb_waddr) && 
+                  (act_item.wb_data  === exp_item.wb_data);    
+            if (alu_model_pkg::is_jump(act_item.op)) begin 
+                ok &= ((act_item.jump_target & 32'hFFFF_FFFE) === exp_item.jump_target); 
+            end 
+        end 
 
-    if (!$cast(copied_item, item.clone()))
-        `uvm_fatal("ALU_COPY", "Failed to clone actual ALU item")
+        if (op_count.exists(act_item.op)) op_count[act_item.op]++; 
+        else                              op_count[act_item.op] = 1; 
 
-    alu_actual_q.push_back(copied_item);
-    alu_check_pairs();
-endfunction
+        if (ok) begin 
+            pass_count++; 
+            `uvm_info("ALU_SCB", $sformatf("PASS %-6s rs1=0x%08h rs2=0x%08h expected=0x%08h actual=0x%08h rd=x%0d",
+                      act_item.op.name(), act_item.rs1_val, act_item.rs2_val,
+                      exp_item.result, act_item.result, act_item.rd), UVM_MEDIUM) 
+        end else begin 
+            fail_count++; 
+            `uvm_error("ALU_SCB", $sformatf("FAIL %-6s instr=0x%08h rs1=0x%08h rs2=0x%08h expected=0x%08h actual=0x%08h | wb_we=%0b (exp %0b) wb_waddr=%0d (exp %0d)",
+                       act_item.op.name(), act_item.instr.raw, act_item.rs1_val, act_item.rs2_val,
+                       exp_item.result, act_item.result,
+                       act_item.wb_we, exp_item.wb_we, act_item.wb_waddr, exp_item.wb_waddr)) 
+        end 
+    endfunction : compare 
 
-virtual function void write_main_alu_exp(alu_seq_item item);
-    alu_seq_item copied_item;
+    virtual function void check_phase(uvm_phase phase); 
+        super.check_phase(phase); 
+        if (pass_count + fail_count == 0) 
+            `uvm_warning("ALU_SCB", "No scalar ALU/control instruction was checked in this test") 
+        `uvm_info("ALU_SCB", $sformatf("EXPECTED still pending at end (wrong-path or in flight): %0d", pend.q.size()), UVM_LOW) 
+    endfunction : check_phase 
 
-    if (!$cast(copied_item, item.clone()))
-        `uvm_fatal("ALU_COPY", "Failed to clone expected ALU item")
+    virtual function void report_phase(uvm_phase phase); 
+        string s; 
+        super.report_phase(phase); 
+        s = "\n-------------- SCALAR ALU/CTRL SCOREBOARD SUMMARY ----------\n"; 
+        s = {s, $sformatf("  Checked : %0d   PASS : %0d   FAIL : %0d   ACTUAL without EXPECTED : %0d\n",
+                          pass_count + fail_count, pass_count, fail_count, unmatched_act)}; 
+        s = {s, $sformatf("  Wrong-path EXPECTED dropped : %0d\n", pend.squashed)}; 
+        foreach (op_count[op]) 
+            s = {s, $sformatf("  %-6s : %0d\n", op.name(), op_count[op])}; 
+        s = {s, "------------------------------------------------------------"}; 
+        `uvm_info("ALU_SCB", s, UVM_NONE) 
+    endfunction : report_phase 
 
-    alu_expected_q.push_back(copied_item);
-    alu_check_pairs();
-endfunction
-
-protected function void alu_check_pairs();
-    alu_seq_item a;
-    alu_seq_item e;
-    bit matched;
-
-    while ((alu_actual_q.size() != 0) &&
-           (alu_expected_q.size() != 0)) begin
-
-        a = alu_actual_q.pop_front();
-        e = alu_expected_q.pop_front();
-
-        matched =
-            (e.prediction_valid === 1'b1) &&
-            (a.instr.raw === e.instr.raw) &&
-            (a.pc        === e.pc) &&
-            (a.op        === e.op) &&
-            (a.result    === e.result);
-
-        if (alu_model_pkg::is_branch(a.op)) begin
-            matched &= (
-                (a.cmp_result  === e.cmp_result) &&
-                (a.jump_target === e.jump_target) &&
-                (a.wb_we       === 1'b0)
-            );
-        end
-        else begin
-            matched &= (
-                (a.wb_we    === e.wb_we) &&
-                (a.wb_waddr === e.wb_waddr) &&
-                (a.wb_data  === e.wb_data)
-            );
-
-            if (alu_model_pkg::is_jump(a.op)) begin
-                matched &= (
-                    (a.jump_target & 32'hFFFF_FFFE)
-                    === e.jump_target
-                );
-            end
-        end
-
-        if (matched) begin
-            alu_correct++;
-        end
-        else begin
-            alu_error++;
-            `uvm_error(
-                "MAIN_ALU_FAIL",
-                $sformatf(
-                    "Actual: %s\nExpected: %s",
-                    a.convert2string(),
-                    e.convert2string()
-                )
-            )
-        end
-    end
-endfunction
-
-virtual function void check_phase(uvm_phase phase);
-    super.check_phase(phase);
-    alu_check_pairs();
-
-    if ((alu_actual_q.size() != 0) ||
-        (alu_expected_q.size() != 0)) begin
-        `uvm_error(
-            "MAIN_ALU_PENDING",
-            $sformatf(
-                "Unpaired actual=%0d expected=%0d",
-                alu_actual_q.size(),
-                alu_expected_q.size()
-            )
-        )
-    end
-
-    if ((alu_correct + alu_error) == 0)
-        `uvm_warning("MAIN_ALU_EMPTY", "No ALU operation checked")
-endfunction
-
-      
-  
-endclass
+endclass : alu_scoreboard 
