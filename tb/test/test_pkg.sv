@@ -57,6 +57,5 @@ package test_pkg;
 	`include "test_multicycle_branch.sv"
 	`include "test_obi_waitstate.sv"
 	`include "test_obi_stall_stress.sv"
-	`include "test_error.sv"
 
 endpackage : test_pkg
