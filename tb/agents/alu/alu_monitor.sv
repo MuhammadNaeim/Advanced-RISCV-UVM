@@ -14,6 +14,7 @@ class alu_monitor extends monitor_base#(alu_seq_item);
     if(!vif.mon_cb.sample) return;
     t=alu_seq_item::type_id::create("item");
     t.instr.raw=vif.mon_cb.instr; t.op=decode_instr(t.instr.raw);
+    t.rd=t.instr.r_type.rd;
     t.pc=vif.mon_cb.pc; t.rs1_val=vif.mon_cb.rs1_val; t.rs2_val=vif.mon_cb.rs2_val;
     t.operand_a=vif.mon_cb.operand_a; t.operand_b=vif.mon_cb.operand_b;
     t.result=vif.mon_cb.result; t.cmp_result=vif.mon_cb.cmp_result;
