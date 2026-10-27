@@ -29,6 +29,17 @@ class instruction_seq_div extends uvm_sequence#(instruction_seq_item);
 
         if (lzc_bin == 32) {
             divisor_val == 32'h0000_0000;
+        } else if (lzc_bin == 0) {
+            divisor_val dist {
+                32'hFFFF_FFFF                   := 40, 
+                32'h8000_0000                   := 40, 
+                [32'h8000_0001 : 32'hFFFF_FFFE] :/ 20  
+            };
+        } else if (lzc_bin == 1) {
+            divisor_val dist {
+                32'h7FFF_FFFF                   := 50, 
+                [32'h4000_0000 : 32'h7FFF_FFFE] :/ 50  
+            };
         } else {
             divisor_val[31 - lzc_bin] == 1'b1;
             foreach (divisor_val[k]) {
@@ -186,8 +197,10 @@ class instruction_seq_div extends uvm_sequence#(instruction_seq_item);
 
     virtual task body();
         int lzc_targets[6] = '{0, 1, 8, 16, 31, 32};
+        bit [31:0] ext_vals[4] = '{32'h0000_0000, 32'h7FFF_FFFF, 32'h8000_0000, 32'hFFFF_FFFF}; 
         instr_e div_ops[4] = '{DIV, DIVU, REM, REMU};
         int op_i, lzc_i, target_lzc;
+        static int ext_idx = 0; 
         bit [31:0] dir_divisor;
 
         completed_txns = 0;
@@ -212,12 +225,33 @@ class instruction_seq_div extends uvm_sequence#(instruction_seq_item);
             send_div_op(div_ops[op_i], 5'd3, 5'd1, 5'd2);
         end
 
+        // Directed extremes & zero matrix across DIV/DIVU/REM/REMU (4 * 4 * 4 = 64 combinations) 
+        while (ext_idx < 64 && completed_txns < num_txns) begin 
+            int e_op = (ext_idx % 64) / 16;                     
+            int e_i  = (ext_idx % 16) / 4;                      
+            int e_j  = ext_idx % 4;                             
+            ext_idx++;                                          
+            load_reg(5'd1, ext_vals[e_i]);                      
+            load_reg(5'd2, ext_vals[e_j]);                      
+            send_div_op(div_ops[e_op], 5'd3, 5'd1, 5'd2);       
+        end                                                     
+
         // Randomized DIV/DIVU/REM/REMU with leading-zero sweep (latency 3..35 cycles) and random operands
         while (completed_txns < num_txns) begin
-            randomize_payload();
-            load_reg(rs1_reg, dividend_val);
-            load_reg(rs2_reg, divisor_val);
-            send_div_op(div_op, rd_reg, rs1_reg, rs2_reg);
+            if ((completed_txns % 15) == 0) begin               
+                int e_op = (ext_idx % 64) / 16;                 
+                int e_i  = (ext_idx % 16) / 4;                  
+                int e_j  = ext_idx % 4;                         
+                ext_idx++;                                      
+                load_reg(5'd1, ext_vals[e_i]);                  
+                load_reg(5'd2, ext_vals[e_j]);                  
+                send_div_op(div_ops[e_op], 5'd3, 5'd1, 5'd2);   
+            end else begin                                      
+                randomize_payload();
+                load_reg(rs1_reg, dividend_val);
+                load_reg(rs2_reg, divisor_val);
+                send_div_op(div_op, rd_reg, rs1_reg, rs2_reg);
+            end                                                 
         end
 
         `uvm_info(
