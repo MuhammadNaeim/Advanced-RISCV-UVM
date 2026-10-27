@@ -185,8 +185,8 @@ class instruction_seq_div_corner extends uvm_sequence#(instruction_seq_item);
         completed_txns = 0;
 
         // Exhaustive directed corner matrix: 4 ops x 6 dividends x 5 divisors = 120 combinations
-        while (corner_idx < 120 && completed_txns < num_txns) begin
-            op_i  = corner_idx / 30;
+        while (corner_idx < 240 && completed_txns < num_txns) begin 
+            op_i  = (corner_idx % 120) / 30;
             dvd_i = (corner_idx % 30) / 5;
             dvs_i = corner_idx % 5;
             corner_idx++;
