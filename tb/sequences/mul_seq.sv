@@ -184,8 +184,8 @@ class instruction_seq_mul extends uvm_sequence#(instruction_seq_item);
         completed_txns = 0;
 
         // Directed sign corner matrix across MUL/MULH/MULHSU/MULHU (4 * 6 * 6 = 144 combinations)
-        while (corner_idx < 144 && completed_txns < num_txns) begin
-            op_i = corner_idx / 36;
+        while (corner_idx < 288 && completed_txns < num_txns) begin
+            op_i = (corner_idx % 144) / 36;                         
             i    = (corner_idx % 36) / 6;
             j    = corner_idx % 6;
             corner_idx++;
