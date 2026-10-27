@@ -19,10 +19,12 @@ class test_corner extends test_base;
         vseq_corner.start(env.vsqr);
 
         `uvm_info("DEBUG", "this is the end of the LSU corner test", UVM_NONE)
-        #100
-        `uvm_info("REPORT", $sformatf("this is the report: correct: %d, errors: %d", env.scb.correct, env.scb.error), UVM_NONE)
         phase.drop_objection(this);
 
     endtask : run_phase
 
+    virtual function void report_phase(uvm_phase phase);
+        super.report_phase(phase);
+        `uvm_info("REPORT", $sformatf("this is the report: correct: %0d, errors: %0d", env.scb.correct, env.scb.error), UVM_NONE)
+    endfunction : report_phase
 endclass : test_corner

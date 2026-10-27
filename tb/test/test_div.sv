@@ -18,11 +18,14 @@ class test_div extends test_base;
         vseq_div.start(env.vsqr);
 
         `uvm_info("DEBUG", "this is the end of the DIV test (risc_div_test)", UVM_NONE)
-        #100
-        `uvm_info("REPORT", $sformatf("REPORT: Project SCB Data (correct: %0d, errors: %0d) | Project SCB RegFile (correct: %0d, errors: %0d) | Project SCB DIV (correct: %0d, errors: %0d) | Dedicated MUL/DIV SCB (pass: %0d, fail: %0d)", env.scb.correct, env.scb.error, env.scb.rf_correct, env.scb.rf_error, env.scb.mul_correct, env.scb.mul_error, env.mul_scb.pass_count, env.mul_scb.fail_count), UVM_NONE)
         phase.drop_objection(this);
 
     endtask : run_phase
+
+    virtual function void report_phase(uvm_phase phase);
+        super.report_phase(phase);
+        `uvm_info("REPORT", $sformatf("REPORT: Project SCB Data (correct: %0d, errors: %0d) | Project SCB RegFile (correct: %0d, errors: %0d) | Project SCB DIV (correct: %0d, errors: %0d) | Dedicated MUL/DIV SCB (pass: %0d, fail: %0d)", env.scb.correct, env.scb.error, env.scb.rf_correct, env.scb.rf_error, env.scb.mul_correct, env.scb.mul_error, env.mul_scb.pass_count, env.mul_scb.fail_count), UVM_NONE)
+    endfunction : report_phase
 
 endclass : test_div
 class risc_div_test extends test_div;
