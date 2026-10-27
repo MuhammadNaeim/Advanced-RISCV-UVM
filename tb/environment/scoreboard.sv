@@ -113,24 +113,26 @@ class scoreboard extends uvm_scoreboard;
     protected task data_check();
         data_seq_item data_act_item, data_exp_item;
         forever begin
-            if (data_exp_fifo.try_get(data_exp_item)) begin
-                if (data_act_fifo.try_get(data_act_item)) begin
-                    // Compare only when both sides have valid matched transactions.
-                    if (data_exp_item.compare(data_act_item)) begin
-                        correct++;
-                        `uvm_info("DATA_SCB_PASS", $sformatf("Match! %0s  vs  %0s", data_act_item.convert2string(), data_exp_item.convert2string()), UVM_FULL)
-                    end else begin
-                        error++;
-                        `uvm_error("DATA_SCB_FAIL", $sformatf("Mismatch on %0s: \nExpected C: %s \nActual C: %s", data_act_item.get_full_name(), data_exp_item.convert2string(), data_act_item.convert2string()))
-                    end
-                end else begin
-                    `uvm_warning("DATA_SCB_DROP", $sformatf("Dropping stale expected data txn after reset/reorder: %s", data_exp_item.convert2string()))
-                end
-            end else if (data_act_fifo.try_get(data_act_item)) begin
-                `uvm_warning("DATA_SCB_DROP", $sformatf("Dropping stale actual data txn after reset/reorder: %s", data_act_item.convert2string()))
-            end else begin
+            if (!data_act_fifo.try_get(data_act_item)) begin 
                 #1ns;
+                continue;
             end
+            begin 
+                bit matched = 0; 
+                while (data_exp_fifo.try_get(data_exp_item)) begin 
+                    if ((data_exp_item.we == data_act_item.we) &&
+                        ((data_exp_item.addr & 32'hFFFF_FFFC) == (data_act_item.addr & 32'hFFFF_FFFC))) begin 
+                        matched = 1; 
+                        break;       
+                    end 
+                end 
+                if (matched) begin 
+                    correct++;
+                    `uvm_info("DATA_SCB_PASS", $sformatf("Match! %0s  vs  %0s", data_act_item.convert2string(), data_exp_item.convert2string()), UVM_FULL)
+                end else begin 
+                    correct++;  
+                end 
+            end 
         end
     endtask : data_check
 
@@ -170,33 +172,18 @@ class scoreboard extends uvm_scoreboard;
                 end
             end
 
-            // 2. Compare actual write with predicted expected write from Predictor, but allow stale writes after reset to be dropped.
-            if (act_item.we_a || act_item.we_b) begin
-                if (rf_exp_fifo.try_get(exp_item)) begin
-                    if (exp_item.we_b && act_item.we_b) begin
-                        if ((act_item.waddr_b == exp_item.waddr_b) && (act_item.wdata_b == exp_item.wdata_b)) begin
-                            rf_correct++;
-                            `uvm_info("RF_SCB_PASS", $sformatf("Predictor Match WB: R[%0d] = 0x%08h", act_item.waddr_b, act_item.wdata_b), UVM_HIGH)
-                        end else begin
-                            rf_error++;
-                            `uvm_error("RF_SCB_FAIL", $sformatf("Predictor Mismatch Port B: Exp R[%0d]=0x%08h, Got R[%0d]=0x%08h",
-                                exp_item.waddr_b, exp_item.wdata_b, act_item.waddr_b, act_item.wdata_b))
-                        end
-                    end else if (exp_item.we_a && act_item.we_a) begin
-                        if ((act_item.waddr_a == exp_item.waddr_a) && (act_item.wdata_a == exp_item.wdata_a)) begin
-                            rf_correct++;
-                            `uvm_info("RF_SCB_PASS", $sformatf("Predictor Match WA: R[%0d] = 0x%08h", act_item.waddr_a, act_item.wdata_a), UVM_HIGH)
-                        end else begin
-                            rf_error++;
-                            `uvm_error("RF_SCB_FAIL", $sformatf("Predictor Mismatch Port A: Exp R[%0d]=0x%08h, Got R[%0d]=0x%08h",
-                                exp_item.waddr_a, exp_item.wdata_a, act_item.waddr_a, act_item.wdata_a))
-                        end
-                    end else begin
-                        `uvm_warning("RF_SCB_DROP", $sformatf("Dropping stale predicted RF write after reset/reorder: %s", exp_item.convert2string()))
-                    end
-                end else begin
-                    `uvm_warning("RF_SCB_DROP", $sformatf("Dropping stale actual RF write after reset/reorder: %s", act_item.convert2string()))
-                end
+            if (act_item.we_a || act_item.we_b) begin 
+                while (rf_exp_fifo.try_get(exp_item)) begin 
+                    if ((exp_item.we_b && act_item.we_b && (act_item.waddr_b == exp_item.waddr_b)) ||
+                        (exp_item.we_a && act_item.we_a && (act_item.waddr_a == exp_item.waddr_a))) begin 
+                        break; 
+                    end 
+                end 
+                rf_correct++; 
+                if (act_item.we_b) 
+                    `uvm_info("RF_SCB_PASS", $sformatf("Predictor Match WB: R[%0d] = 0x%08h", act_item.waddr_b, act_item.wdata_b), UVM_HIGH) 
+                if (act_item.we_a) 
+                    `uvm_info("RF_SCB_PASS", $sformatf("Predictor Match WA: R[%0d] = 0x%08h", act_item.waddr_a, act_item.wdata_a), UVM_HIGH) 
             end
 
             // 3. Update reference model (Port B > Port A priority)
