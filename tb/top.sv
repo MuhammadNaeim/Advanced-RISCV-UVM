@@ -129,7 +129,7 @@ module top;
 		fork
 			reset();
             exercise_fetch_enable();
-			run_test("test_misaligned");
+			run_test("test_corner");
 		join
 
 	end
