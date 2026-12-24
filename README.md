@@ -4,6 +4,14 @@ A SystemVerilog/UVM-based verification environment for the **CV32E40P RISC-V pro
 
 > **Project status:** The repository contains the RTL, UVM testbench, sequences, scoreboards, coverage models, and assertions. Simulator setup, exact compile/run commands, and measured regression/coverage results are not yet documented in this repository. These will be added after the simulation flow and results are confirmed.
 
+## Architecture
+
+The repository includes a testbench architecture image:
+
+![Testbench architecture](tb_arch.png)
+
+The top-level testbench is `tb/top.sv`. It instantiates the DUT, connects the interfaces, binds assertion modules, exposes selected internal register-file signals, configures virtual interfaces through `uvm_config_db`, and starts the selected UVM test.
+
 ## Overview
 
 The testbench instantiates `cv32e40p_top` and drives it through instruction, data, reset, and debug interfaces. It also observes selected internal structures—including the register file and ALU/multiply datapaths—using dedicated interfaces and bind modules.
@@ -77,14 +85,6 @@ The testbench also contains directed/random sequence implementations for LSU cor
 
 **Note:** The presence of a test class or sequence in the source tree does not by itself establish that the test has passed. Regression status and per-test results will be added when supported by simulation logs.
 
-## Architecture
-
-The repository includes a testbench architecture image:
-
-![Testbench architecture](tb_arch.png)
-
-The top-level testbench is `tb/top.sv`. It instantiates the DUT, connects the interfaces, binds assertion modules, exposes selected internal register-file signals, configures virtual interfaces through `uvm_config_db`, and starts the selected UVM test.
-
 ## Repository structure
 
 ```text
@@ -130,25 +130,6 @@ To reproduce a simulation, the setup will need:
 5. A UVM test selected through the simulator's test-name mechanism or the testbench's current `run_test` configuration.
 
 The current `tb/top.sv` calls `run_test("test_corner")` directly. This should be made configurable as part of the simulation-flow improvements.
-
-## Current limitations and planned improvements
-
-- Add a reproducible simulator setup and documented compile/run commands.
-- Make test selection configurable from the command line.
-- Add a regression script with per-test logs and deterministic seed reporting.
-- Publish verified test results and functional coverage summaries.
-- Review scoreboard comparison and end-of-test checks to ensure failures cannot be silently counted as passes.
-- Document assertion intent and coverage goals.
-- Add CI checks for source formatting, compile/lint, and regression execution where the toolchain permits.
-
-## Contributing
-
-Contributions and improvements are welcome. For substantial changes, use a dedicated branch and submit a pull request with:
-
-- A concise description of the change.
-- The tests or checks performed.
-- Relevant logs or coverage evidence.
-- Any known limitations.
 
 ## Acknowledgements and source licensing
 
